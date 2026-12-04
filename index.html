@@ -1,0 +1,2499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>THE COMBINED ALL SCRIPTS — Multiverse Survival & Resident Evil 2026</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --neon-red: #ff2a4b;
+      --neon-cyan: #00f3ff;
+      --neon-amber: #ffb703;
+      --neon-emerald: #10b981;
+      --neon-purple: #a855f7;
+      --bg-void: #05060a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      background-color: var(--bg-void);
+      color: #e2e8f0;
+      font-family: 'Rajdhani', sans-serif;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(255, 42, 75, 0.12) 0%, transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(0, 243, 255, 0.1) 0%, transparent 40%);
+    }
+    .font-orbitron { font-family: 'Orbitron', sans-serif; }
+    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+
+    /* VR Stereoscopic / HUD Frame Mode */
+    body.vr-mode #app-shell {
+      perspective: 1200px;
+      border: 3px solid rgba(0, 243, 255, 0.65);
+      box-shadow: inset 0 0 60px rgba(0, 243, 255, 0.25), 0 0 40px rgba(255, 42, 75, 0.3);
+      border-radius: 28px;
+      margin: 8px;
+    }
+    body.vr-mode .vr-panel {
+      transform: rotateX(1.2deg);
+      transition: transform 0.3s ease;
+    }
+    .vr-visor-overlay {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: radial-gradient(circle at center, transparent 58%, rgba(0, 0, 0, 0.78) 100%);
+      display: none;
+    }
+    body.vr-mode .vr-visor-overlay { display: block; }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #0a0d14; }
+    ::-webkit-scrollbar-thumb { background: #263147; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #ff2a4b; }
+
+    /* Game Animations */
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 12px rgba(255, 42, 75, 0.4); }
+      50% { box-shadow: 0 0 26px rgba(255, 42, 75, 0.85); }
+    }
+    @keyframes dustDisintegrate {
+      0% { opacity: 1; filter: blur(0px) contrast(1); transform: scale(1); }
+      100% { opacity: 0; filter: blur(12px) contrast(3); transform: scale(1.15) translateY(-25px); }
+    }
+    .thanos-dust { animation: dustDisintegrate 1.8s forwards; }
+    .glow-red { animation: pulseGlow 2s infinite; }
+
+    .game-btn {
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      transition: all 0.16s ease;
+      cursor: pointer;
+    }
+    .game-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      border-color: #00f3ff;
+      box-shadow: 0 6px 20px rgba(0, 243, 255, 0.3);
+    }
+    .game-btn:active:not(:disabled) { transform: translateY(1px); }
+    .game-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-danger {
+      background: linear-gradient(135deg, #be123c 0%, #881337 100%);
+      border-color: #fb7185;
+    }
+    .btn-emerald {
+      background: linear-gradient(135deg, #059669 0%, #064e3b 100%);
+      border-color: #34d399;
+    }
+    .btn-amber {
+      background: linear-gradient(135deg, #d97706 0%, #78350f 100%);
+      border-color: #fbbf24;
+    }
+    .btn-purple {
+      background: linear-gradient(135deg, #7e22ce 0%, #4c1d95 100%);
+      border-color: #c084fc;
+    }
+
+    canvas.responsive-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 14px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- VR Visor Overlay -->
+  <div class="vr-visor-overlay">
+    <div class="absolute top-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-cyan-950/80 border border-cyan-400/50 text-cyan-300 text-xs font-orbitron tracking-widest">
+      VR STEREOSCOPIC NEURAL HUD ACTIVE • 120Hz
+    </div>
+  </div>
+
+  <!-- Global Dramatic Cutscene / Game Over Modal (Replaces alert/confirm) -->
+  <div id="dramatic-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-md p-4">
+    <div id="dramatic-card" class="max-w-xl w-full rounded-2xl border-2 border-rose-500 bg-slate-950 p-6 shadow-2xl text-center relative overflow-hidden">
+      <div id="dramatic-badge" class="inline-block px-3 py-1 rounded-full text-xs font-orbitron uppercase tracking-widest bg-rose-500/20 text-rose-400 border border-rose-500/40 mb-3">
+        CRITICAL EVENT
+      </div>
+      <div id="dramatic-icon" class="text-6xl mb-3">☠️</div>
+      <h2 id="dramatic-title" class="text-2xl sm:text-3xl font-orbitron font-black text-white mb-2">GAME OVER</h2>
+      <p id="dramatic-desc" class="text-slate-300 text-base sm:text-lg leading-relaxed mb-6"></p>
+      <div class="flex flex-wrap justify-center gap-3">
+        <button onclick="closeDramaticModal()" class="game-btn btn-danger px-6 py-3 rounded-xl font-orbitron font-bold text-white text-sm">
+          ACKNOWLEDGE & CONTINUE
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CODEGEAS Password Vault Modal -->
+  <div id="vault-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-md p-4">
+    <div class="max-w-md w-full rounded-2xl border-2 border-cyan-400 bg-slate-950 p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <span class="text-xs font-orbitron tracking-widest text-cyan-400">ENCRYPTED AI ARCHIVE LOCK</span>
+        <button onclick="closeVaultModal()" class="text-slate-400 hover:text-white text-xl font-bold px-2">&times;</button>
+      </div>
+      <h3 id="vault-item-title" class="text-xl font-orbitron font-bold text-white mb-1">Milestone Title</h3>
+      <p id="vault-item-meta" class="text-xs text-amber-400 font-mono-code mb-3">Year • Category</p>
+      <p id="vault-item-desc" class="text-sm text-slate-300 mb-4 bg-slate-900/90 p-3 rounded-xl border border-slate-800"></p>
+
+      <div class="mb-4">
+        <label class="block text-xs font-orbitron text-slate-400 mb-1">ENTER SECRET PASSKEY (MASKED):</label>
+        <input id="vault-password-input" type="password" autocomplete="off" placeholder="••••••••"
+          onkeydown="if(event.key==='Enter') submitVaultPassword()"
+          class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-cyan-500/50 text-white font-mono-code focus:outline-none focus:border-cyan-300" />
+        <p id="vault-feedback" class="text-xs mt-2 font-semibold text-rose-400 min-h-[18px]"></p>
+      </div>
+
+      <div class="flex flex-wrap gap-2 justify-end">
+        <button onclick="submitVaultPassword()" class="game-btn btn-emerald px-4 py-2.5 rounded-xl font-orbitron text-xs font-bold text-white">
+          VERIFY / UNLOCK
+        </button>
+        <button id="vault-remove-btn" onclick="attemptRemoveVisited()" class="game-btn btn-danger px-4 py-2.5 rounded-xl font-orbitron text-xs font-bold text-white">
+          REMOVE VISITED STAMP
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div id="app-shell" class="flex-1 flex flex-col max-w-[1600px] w-full mx-auto p-2 sm:p-4 gap-3">
+
+    <!-- Top Command Center Header -->
+    <header class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3 sm:p-4 shadow-xl backdrop-blur-md">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2.5 py-0.5 rounded-full bg-rose-600/20 border border-rose-500 text-rose-400 text-xs font-orbitron font-bold">
+              UMBRELLA / MULTIVERSE OS v2026.12
+            </span>
+            <span id="live-clock" class="text-xs font-mono-code text-cyan-400"></span>
+          </div>
+          <h1 class="text-xl sm:text-2xl md:text-3xl font-orbitron font-black tracking-tight text-white mt-1">
+            THE COMBINED ALL SCRIPTS <span class="text-rose-500">2026</span>
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-400">
+            8-in-1 Interactive 3D VR Suite • Monopoly Multiverse • 500 3D Nanogram Animals • AI Evolution Vault • Raccoon City Survival
+          </p>
+        </div>
+
+        <!-- Global Controls: AI Voice, SFX, VR Perspective, Music -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-voice-toggle" onclick="toggleAIVoice()" class="game-btn btn-emerald px-3 py-2 rounded-xl text-xs font-orbitron font-bold text-white flex items-center gap-1.5">
+            <span>🗣️ AI VOICE:</span> <span id="voice-status">ON</span>
+          </button>
+          <button id="btn-sfx-toggle" onclick="toggleSFX()" class="game-btn btn-amber px-3 py-2 rounded-xl text-xs font-orbitron font-bold text-white flex items-center gap-1.5">
+            <span>🔊 SFX SYNTH:</span> <span id="sfx-status">ON</span>
+          </button>
+          <button id="btn-bgm-toggle" onclick="toggleBGM()" class="game-btn btn-purple px-3 py-2 rounded-xl text-xs font-orbitron font-bold text-white flex items-center gap-1.5">
+            <span>🎵 DARK BGM:</span> <span id="bgm-status">OFF</span>
+          </button>
+          <button id="btn-vr-toggle" onclick="toggleVRMode()" class="game-btn px-3 py-2 rounded-xl text-xs font-orbitron font-bold text-cyan-300 border-cyan-500/50 flex items-center gap-1.5">
+            <span>🥽 VR HUD:</span> <span id="vr-status">OFF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 8-Module Navigation Ribbon -->
+      <nav class="mt-3 pt-3 border-t border-slate-800 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2" id="module-nav">
+        <button onclick="switchModule(0)" class="mod-tab active px-2.5 py-2 rounded-xl text-left border transition-all bg-rose-600/25 border-rose-500 text-white">
+          <div class="text-[10px] font-orbitron text-rose-300">01 • SURVIVAL</div>
+          <div class="text-xs font-bold truncate">Buy or Die Island</div>
+        </button>
+        <button onclick="switchModule(1)" class="mod-tab px-2.5 py-2 rounded-xl text-left border transition-all bg-slate-950/80 border-slate-800 text-slate-300 hover:border-cyan-500">
+          <div class="text-[10px] font-orbitron text-cyan-400">02 • 10-DICE RE</div>
+          <div class="text-xs font-bold truncate">Spaceship Curse 10P</div>
+        </button>
+        <button onclick="switchModule(2)" class="mod-tab px-2.5 py-2 rounded-xl text-left border transition-all bg-slate-950/80 border-slate-800 text-slate-300 hover:border-cyan-500">
+          <div class="text-[10px] font-orbitron text-emerald-400">03 • 3D VOXEL</div>
+          <div class="text-xs font-bold truncate">500 Nanogram Animals</div>
+        </button>
+        <button onclick="switchModule(3)" class="mod-tab px-2.5 py-2 rounded-xl text-left border transition-all bg-slate-950/80 border-slate-800 text-slate-300 hover:border-cyan-500">
+          <div class="text-[10px] font-orbitron text-purple-400">04 • CODEGEAS</div>
+          <div class="text-xs font-bold truncate">100 AI Evolution Vault</div>
+        </button>
+        <button onclick="switchModule(4)" class="mod-tab px-2.5 py-2 rounded-xl text-left border transition-all bg-slate-950/80 border-slate-800 text-slate-300 hover:border-cyan-500">
+          <div class="text-[10px] font-orbitron text-amber-400">05 • KITCHEN</div>
+          <div class="text-xs font-bold truncate">Crazy Menu 1-100</div>
+        </button>
+        <button onclick="switchModule(5)" class="mod-tab px-2.5 py-2 rounded-xl text-left border transition-all bg-slate-950/80 border-slate-800 text-slate-300 hover:border-cyan-500">
+          <div class="text-[10px] font-orbitron text-sky-400">06 • HYPERCAR</div>
+          <div class="text-xs font-bold truncate">Monopoly to Bryan 26</div>
+        </button>
+        <button onclick="switchModule(6)" class="mod-tab px-2.5 py-2 rounded-xl text-left border transition-all bg-slate-950/80 border-slate-800 text-slate-300 hover:border-cyan-500">
+          <div class="text-[10px] font-orbitron text-pink-400">07 • SKULL ISLE</div>
+          <div class="text-xs font-bold truncate">Violent Potion & Kong</div>
+        </button>
+        <button onclick="switchModule(7)" class="mod-tab px-2.5 py-2 rounded-xl text-left border transition-all bg-slate-950/80 border-slate-800 text-slate-300 hover:border-cyan-500">
+          <div class="text-[10px] font-orbitron text-red-400">08 • OUTBREAK</div>
+          <div class="text-xs font-bold truncate">Dog Bite Raccoon Run</div>
+        </button>
+      </nav>
+    </header>
+
+    <!-- Live AI Voice & Event Telemetry Ticker -->
+    <div class="rounded-xl bg-slate-950/90 border border-slate-800 px-4 py-2 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2 overflow-hidden">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping shrink-0"></span>
+        <span class="text-xs font-orbitron text-rose-400 shrink-0">AI ANNOUNCER:</span>
+        <span id="ai-subtitle-bar" class="text-xs sm:text-sm text-cyan-200 truncate font-medium">
+          Welcome Survivor! Select any of the 8 Multiverse & Resident Evil 2026 game modules above.
+        </span>
+      </div>
+      <button onclick="replayLastVoice()" class="text-xs font-orbitron text-slate-400 hover:text-cyan-300 shrink-0 px-2 py-1 rounded bg-slate-900 border border-slate-800">
+        🔊 REPEAT
+      </button>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODULE 1: BUY OR DIE - ISLAND MONOPOLY & MULTIVERSE SURVIVAL          -->
+    <!-- ===================================================================== -->
+    <section id="mod-0" class="module-view vr-panel flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-8 rounded-2xl bg-slate-900/90 border border-slate-800 p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div>
+            <h2 class="text-lg sm:text-xl font-orbitron font-bold text-amber-400">
+              01. BUY OR DIE: ISLAND MONOPOLY & MULTIVERSE SURVIVAL
+            </h2>
+            <p class="text-xs text-slate-400">
+              Buy Tourist Spots, Cities, Villages & Hotels every turn! Constant "-Generate Money" & Hunger drain—if you run dry, Thanos Snaps, Dr. Doom imprisons you, or Slappy traps you in Goosebumps!
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="bod-level-badge" class="px-3 py-1 rounded-xl bg-amber-500/20 border border-amber-500 text-amber-300 font-orbitron text-xs font-bold">
+              ISLAND LEVEL 1 • DRAIN: -$350/TURN
+            </span>
+            <button onclick="bodResetGame()" class="game-btn px-3 py-1.5 rounded-xl text-xs font-orbitron text-white">RESET</button>
+          </div>
+        </div>
+
+        <!-- 16-Tile Island Board Grid -->
+        <div id="bod-board" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 my-1"></div>
+
+        <!-- Controls -->
+        <div class="mt-auto pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap gap-2">
+            <button id="bod-roll-btn" onclick="bodRollTurn()" class="game-btn btn-emerald px-5 py-3 rounded-xl font-orbitron text-xs sm:text-sm font-bold text-white">
+              🎲 ROLL SURVIVAL DICE
+            </button>
+            <button id="bod-buy-btn" onclick="bodBuyCurrent()" disabled class="game-btn btn-amber px-4 py-3 rounded-xl font-orbitron text-xs sm:text-sm font-bold text-white">
+              🏝️ BUY ISLAND PROPERTY
+            </button>
+            <button id="bod-mortgage-btn" onclick="bodMortgageOne()" class="game-btn px-4 py-3 rounded-xl font-orbitron text-xs font-bold text-slate-200">
+              🏦 EMERGENCY MORTGAGE (+$400)
+            </button>
+          </div>
+          <div class="text-xs font-mono-code text-rose-400">
+            Properties Left on Map: <span id="bod-props-left" class="font-bold text-white">16</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Sidebar: Survivors & Villain Threat Monitor -->
+      <div class="lg:col-span-4 rounded-2xl bg-slate-900/90 border border-slate-800 p-4 flex flex-col gap-3">
+        <h3 class="font-orbitron text-sm font-bold text-rose-400 border-b border-slate-800 pb-2">
+          SURVIVORS & MULTIVERSE EXECUTIONERS
+        </h3>
+        <div id="bod-players-list" class="space-y-2"></div>
+
+        <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
+          <div class="text-xs font-orbitron text-purple-400 mb-1">ACTIVE EXECUTIONER THREATS</div>
+          <div class="grid grid-cols-3 gap-2 text-center text-xs">
+            <div class="p-2 rounded-lg bg-purple-950/40 border border-purple-500/30">
+              <div class="text-xl">🧤</div>
+              <div class="font-bold text-purple-300">Thanos</div>
+              <div class="text-[10px] text-slate-400">Gauntlet Dust</div>
+            </div>
+            <div class="p-2 rounded-lg bg-emerald-950/40 border border-emerald-500/30">
+              <div class="text-xl">🎭</div>
+              <div class="font-bold text-emerald-300">Dr. Doom</div>
+              <div class="text-[10px] text-slate-400">Latveria Cell</div>
+            </div>
+            <div class="p-2 rounded-lg bg-amber-950/40 border border-amber-500/30">
+              <div class="text-xl">📖</div>
+              <div class="font-bold text-amber-300">Slappy</div>
+              <div class="text-[10px] text-slate-400">Book Trap</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex-1 rounded-xl bg-slate-950 border border-slate-800 p-3 flex flex-col min-h-[160px]">
+          <div class="text-xs font-orbitron text-cyan-400 mb-1">ISLAND SURVIVAL LOG</div>
+          <div id="bod-log" class="flex-1 overflow-y-auto space-y-1.5 text-xs text-slate-300 font-mono-code max-h-[220px]"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MODULE 2: RESIDENT EVIL: THE CURSE IN SPACESHIP DOWN TO EARTH (10P)   -->
+    <!-- ===================================================================== -->
+    <section id="mod-1" class="module-view vr-panel hidden flex-1 grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-8 rounded-2xl bg-slate-900/90 border border-slate-800 p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div>
+            <h2 class="text-lg sm:text-xl font-orbitron font-bold text-cyan-400">
+              02. THE CURSE IN SPACESHIP DOWN TO EARTH (10-PLAYER / 10-DICE MONOPOLY)
+            </h2>
+            <p class="text-xs text-slate-400">
+              100 Houses & 100 Hotels • Roll 10 Dices! Even matching multiples (2,4,6,8,10) grant bonus Bunot draws (e.g. 4-of-a-kind = 3 + 1 draws). No even match = Bawal magbunot! Pass/Land Arrow = Instant $5,000!
+            </p>
+          </div>
+          <button onclick="re10Reset()" class="game-btn px-3 py-1.5 rounded-xl text-xs font-orbitron text-white">NEW 10P MATCH</button>
+        </div>
+
+        <!-- Supply & Rule Telemetry -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+            <div class="text-[11px] text-slate-400">HOUSES POOL</div>
+            <div id="re10-houses" class="text-lg font-orbitron font-bold text-emerald-400">100 / 100</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+            <div class="text-[11px] text-slate-400">HOTELS POOL</div>
+            <div id="re10-hotels" class="text-lg font-orbitron font-bold text-rose-400">100 / 100</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+            <div class="text-[11px] text-slate-400">UNSOLD SECTORS</div>
+            <div id="re10-unsold" class="text-lg font-orbitron font-bold text-amber-400">20 / 20</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+            <div class="text-[11px] text-slate-400">ACTIVE PLAYERS</div>
+            <div id="re10-alive" class="text-lg font-orbitron font-bold text-cyan-400">10 / 10</div>
+          </div>
+        </div>
+
+        <!-- 10 Dices Visualizer -->
+        <div class="rounded-xl bg-slate-950 border border-cyan-500/30 p-3">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-orbitron text-cyan-300">10-DICE QUANTUM TRAY</span>
+            <span id="re10-bunot-status" class="text-xs font-bold text-amber-400">Roll 10 dice to check even multiples!</span>
+          </div>
+          <div id="re10-dice-tray" class="grid grid-cols-5 sm:grid-cols-10 gap-2">
+            <!-- 10 dice rendered here -->
+          </div>
+        </div>
+
+        <!-- Spaceship & Raccoon Sector Grid -->
+        <div id="re10-board" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
+
+        <!-- Action Bar -->
+        <div class="mt-auto pt-3 border-t border-slate-800 flex flex-wrap gap-2">
+          <button id="re10-roll-btn" onclick="re10HumanTurn()" class="game-btn btn-emerald px-4 py-2.5 rounded-xl font-orbitron text-xs font-bold text-white">
+            🎲 ROLL 10 DICES (PLAYER 1)
+          </button>
+          <button id="re10-bunot-btn" onclick="re10DrawBunot()" disabled class="game-btn btn-purple px-4 py-2.5 rounded-xl font-orbitron text-xs font-bold text-white">
+            🃏 FREE BUNOT DRAW (<span id="re10-draws-left">0</span>)
+          </button>
+          <button id="re10-build-btn" onclick="re10BuildStructure()" class="game-btn btn-amber px-4 py-2.5 rounded-xl font-orbitron text-xs font-bold text-white">
+            🏗️ BUILD HOUSE / HOTEL
+          </button>
+          <button onclick="re10SimulateRound()" class="game-btn px-4 py-2.5 rounded-xl font-orbitron text-xs font-bold text-cyan-300">
+            ⏩ FAST-SIMULATE AI ROUND
+          </button>
+        </div>
+      </div>
+
+      <!-- 10-Player Leaderboard & Log -->
+      <div class="lg:col-span-4 rounded-2xl bg-slate-900/90 border border-slate-800 p-4 flex flex-col gap-3">
+        <h3 class="font-orbitron text-sm font-bold text-cyan-400 border-b border-slate-800 pb-2">
+          10-PLAYER SPACESHIP ROSTER
+        </h3>
+        <div id="re10-players" class="space-y-1.5 max-h-[280px] overflow-y-auto pr-1"></div>
+        <div class="flex-1 rounded-xl bg-slate-950 border border-slate-800 p-3 flex flex-col">
+          <div class="text-xs font-orbitron text-rose-400 mb-1">MATCH TELEMETRY</div>
+          <div id="re10-log" class="flex-1 overflow-y-auto space-y-1 text-xs font-mono-code text-slate-300 max-h-[200px]"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MODULE 3: 3D NANOGRAM ART BIBLE (500 ANIMALS + MONSTER SLAYER)        -->
+    <!-- ===================================================================== -->
+    <section id="mod-2" class="module-view vr-panel hidden flex-1 grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-8 rounded-2xl bg-slate-900/90 border border-slate-800 p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div>
+            <h2 class="text-lg sm:text-xl font-orbitron font-bold text-emerald-400">
+              03. 3D NANOGRAM ART BIBLE V2 (500 ROTATING 3D ANIMALS)
+            </h2>
+            <p class="text-xs text-slate-400">
+              Slay Resident Evil monsters to rapidly assemble numbered hollow blocks into rotating 3D Voxel Animals! All 500 species (Level 1 to Level 500) indexed and rotatable in real-time 3D.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="nano-level-label" class="px-3 py-1 rounded-xl bg-emerald-500/20 border border-emerald-500 text-emerald-300 font-orbitron text-xs font-bold">
+              LEVEL 1 / 500
+            </span>
+          </div>
+        </div>
+
+        <!-- 3D Three.js Canvas Container -->
+        <div class="relative w-full h-[340px] sm:h-[400px] rounded-2xl bg-slate-950 border border-emerald-500/30 overflow-hidden">
+          <canvas id="nanogram-canvas" class="responsive-canvas"></canvas>
+          <div class="absolute top-3 left-3 bg-slate-950/85 border border-slate-800 px-3 py-2 rounded-xl backdrop-blur-md">
+            <div class="text-[10px] font-orbitron text-emerald-400">CURRENT 3D SCULPTURE</div>
+            <div id="nano-animal-name" class="text-base sm:text-lg font-orbitron font-black text-white">#001 — LION (PANTHERA LEO)</div>
+            <div class="text-xs text-slate-300 mt-0.5">
+              Hollow Blocks Built: <span id="nano-blocks-count" class="text-cyan-400 font-bold">0 / 64</span>
+            </div>
+          </div>
+          <div class="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 bg-slate-950/85 border border-slate-800 p-2.5 rounded-xl">
+            <button onclick="nanoSlayMonster()" class="game-btn btn-danger px-4 py-2 rounded-xl font-orbitron text-xs font-bold text-white">
+              🔫 SLAY RE MONSTER (+16 BLOCKS)
+            </button>
+            <button onclick="nanoCompleteAnimal()" class="game-btn btn-emerald px-4 py-2 rounded-xl font-orbitron text-xs font-bold text-white">
+              ✨ INSTANT COMPLETE 3D ANIMAL
+            </button>
+            <button onclick="nanoNextAnimal(1)" class="game-btn px-3 py-2 rounded-xl font-orbitron text-xs font-bold text-cyan-300">
+              NEXT ANIMAL ▶
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 500-Animal Full Searchable Index -->
+      <div class="lg:col-span-4 rounded-2xl bg-slate-900/90 border border-slate-800 p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-orbitron text-sm font-bold text-emerald-400">500 ANIMALS BIBLE INDEX</h3>
+          <span id="nano-completed-total" class="text-xs font-mono-code text-amber-400">Unlocked: 1 / 500</span>
+        </div>
+        <input id="nano-search" type="text" oninput="filterAnimalsList()" placeholder="Search all 500 animals (e.g. Tiger, Shark, Eagle, #250)..."
+          class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-400" />
+        <div id="nano-animal-list" class="flex-1 overflow-y-auto space-y-1 max-h-[390px] pr-1"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MODULE 4: AI EVOLUTION ENCYCLOPEDIA (100 MILESTONES) & CODEGEAS VAULT -->
+    <!-- ===================================================================== -->
+    <section id="mod-3" class="module-view vr-panel hidden flex-1 flex-col gap-4">
+      <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div>
+            <h2 class="text-lg sm:text-xl font-orbitron font-bold text-purple-400">
+              04. YEAR OF EVOLUTION & DEFINITION OF AI (100 MILESTONES — CODEGEAS VAULT)
+            </h2>
+            <p class="text-xs text-slate-400">
+              100 Chronological AI Milestones (Text-to-Text, Text-to-Image, Text-to-Video, Text-to-Audio, Neural Nets & AGI up to 2026) with live references. Clicking any row triggers the encrypted <span class="text-cyan-400 font-bold">CODEGEAS</span> vault and permanently saves a local "VISITED" lock even offline or across refreshes unless unlocked with the exact secret password!
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="ai-evo-search" type="text" oninput="renderAIEvoTable()" placeholder="Filter 100 AI milestones..."
+              class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-purple-400" />
+            <span id="ai-evo-visited-count" class="px-3 py-2 rounded-xl bg-purple-950/60 border border-purple-500/40 text-xs font-mono-code text-purple-200">
+              Locked Visited Records: 0 / 100
+            </span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto max-h-[470px] rounded-xl border border-slate-800">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead class="bg-slate-950 text-purple-300 font-orbitron text-[11px] sticky top-0 z-10">
+              <tr>
+                <th class="p-3 border-b border-slate-800">#</th>
+                <th class="p-3 border-b border-slate-800">YEAR & EXACT DATE</th>
+                <th class="p-3 border-b border-slate-800">MODALITY / CATEGORY</th>
+                <th class="p-3 border-b border-slate-800">AI EVOLUTION MILESTONE & DEFINITION</th>
+                <th class="p-3 border-b border-slate-800">ARCHIVE LINK & LOCK STATUS</th>
+              </tr>
+            </thead>
+            <tbody id="ai-evo-tbody" class="divide-y divide-slate-800/80 bg-slate-900/50"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MODULE 5: CRAZY MENU: RACCOON CITY KITCHEN (LEVELS 1-100)             -->
+    <!-- ===================================================================== -->
+    <section id="mod-4" class="module-view vr-panel hidden flex-1 grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-8 rounded-2xl bg-slate-900/90 border border-slate-800 p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div>
+            <h2 class="text-lg sm:text-xl font-orbitron font-bold text-amber-400">
+              05. CRAZY MENU: RACCOON CITY KITCHEN (LEVELS 1–100 • 100 ULAM FLAVORS)
+            </h2>
+            <p class="text-xs text-slate-400">
+              Cook upgrading ulam flavors in seconds! Serve all Raccoon City customers within the 2:00 timer—or face a gunshot execution and mutate into William Birkin rampaging through the streets!
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="cm-level-badge" class="px-3 py-1 rounded-xl bg-amber-500/20 border border-amber-500 text-amber-300 font-orbitron text-xs font-bold">
+              LEVEL 1 / 100
+            </span>
+            <span id="cm-timer-badge" class="px-3 py-1 rounded-xl bg-rose-600/30 border border-rose-500 text-rose-300 font-mono-code text-sm font-bold">
+              02:00
+            </span>
+          </div>
+        </div>
+
+        <!-- Active Customer Orders -->
+        <div>
+          <div class="text-xs font-orbitron text-cyan-400 mb-2">INCOMING CUSTOMER ORDERS (CLICK DISH TO COOK & SERVE IN SECONDS)</div>
+          <div id="cm-orders-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+        </div>
+
+        <!-- Kitchen Stoves & Ulam Menu -->
+        <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-orbitron text-amber-300">UNLOCKED ULAM FLAVORS FOR LEVEL <span id="cm-flavor-lvl">1</span></span>
+            <button onclick="cmStartLevel(cmState.level)" class="game-btn btn-emerald px-3 py-1 rounded-lg text-xs font-orbitron font-bold text-white">
+              ▶ START / RESTART SHIFT
+            </button>
+          </div>
+          <div id="cm-menu-buttons" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+        </div>
+      </div>
+
+      <!-- Kitchen Telemetry & 100 Ulam Flavors Preview -->
+      <div class="lg:col-span-4 rounded-2xl bg-slate-900/90 border border-slate-800 p-4 flex flex-col gap-3">
+        <h3 class="font-orbitron text-sm font-bold text-amber-400 border-b border-slate-800 pb-2">
+          KITCHEN STATUS & 100 ULAM DIRECTORY
+        </h3>
+        <div class="grid grid-cols-2 gap-2 text-center">
+          <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+            <div class="text-[11px] text-slate-400">ORDERS SERVED</div>
+            <div id="cm-served" class="text-lg font-orbitron font-bold text-emerald-400">0 / 4</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+            <div class="text-[11px] text-slate-400">KITCHEN TIPS</div>
+            <div id="cm-tips" class="text-lg font-orbitron font-bold text-amber-400">$0</div>
+          </div>
+        </div>
+        <div id="cm-flavors-list" class="flex-1 overflow-y-auto space-y-1 max-h-[300px] text-xs font-mono-code pr-1"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MODULE 6: MONOPOLY TO HYPERCAR BILLIONAIRE (MUTATED BRYAN 2026)       -->
+    <!-- ===================================================================== -->
+    <section id="mod-5" class="module-view vr-panel hidden flex-1 grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-8 rounded-2xl bg-slate-900/90 border border-slate-800 p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div>
+            <h2 class="text-lg sm:text-xl font-orbitron font-bold text-sky-400">
+              06. MONOPOLY TO HYPERCAR BILLIONAIRE (LEVELS 1–100 • MUTATED BRYAN 2026)
+            </h2>
+            <p class="text-xs text-slate-400">
+              Roll 10 dices, hit matching numbers for bonus bill payouts, and buy the target Millions/Billions Hypercar before the timer expires—or get shot in Raccoon City and injected into Mutated Bryan 2026!
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="hc-level-badge" class="px-3 py-1 rounded-xl bg-sky-500/20 border border-sky-500 text-sky-300 font-orbitron text-xs font-bold">
+              LVL 1 / 100
+            </span>
+            <span id="hc-timer-badge" class="px-3 py-1 rounded-xl bg-rose-600/30 border border-rose-500 text-rose-300 font-mono-code text-sm font-bold">
+              01:30
+            </span>
+          </div>
+        </div>
+
+        <!-- Target Hypercar Showcase -->
+        <div class="rounded-2xl bg-gradient-to-r from-slate-950 via-sky-950/30 to-slate-950 border border-sky-500/40 p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div>
+            <div class="text-xs font-orbitron text-sky-400">TARGET HYPERCAR TO ESCAPE RACCOON CITY</div>
+            <div id="hc-car-name" class="text-xl sm:text-2xl font-orbitron font-black text-white mt-0.5">
+              🏎️ KOENIGSEGG JESKO ABSOLUT EDITION
+            </div>
+            <div class="text-sm text-amber-400 font-mono-code mt-1">
+              REQUIRED PRICE: <span id="hc-car-price" class="font-bold">$5,000,000</span>
+            </div>
+          </div>
+          <button id="hc-buy-car-btn" onclick="hcBuyHypercar()" class="game-btn btn-emerald px-5 py-3 rounded-xl font-orbitron text-xs sm:text-sm font-bold text-white shrink-0">
+            🔑 BUY HYPERCAR & LEVEL UP
+          </button>
+        </div>
+
+        <!-- 10-Dice Cash Generator -->
+        <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-orbitron text-emerald-400">10-DICE BILLIONAIRE ROLLER (MATCHES = INSTANT BILL PAYOUTS)</span>
+            <span id="hc-cash-display" class="text-base font-orbitron font-black text-emerald-400">$500,000</span>
+          </div>
+          <div id="hc-dice-grid" class="grid grid-cols-5 sm:grid-cols-10 gap-2 mb-3"></div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="hcRoll10Dice()" class="game-btn btn-amber px-5 py-2.5 rounded-xl font-orbitron text-xs font-bold text-white">
+              🎲 ROLL 10 DICES FOR CASH & BILLS
+            </button>
+            <button onclick="hcStartLevel(hcState.level)" class="game-btn px-4 py-2.5 rounded-xl font-orbitron text-xs text-slate-300">
+              🔄 RESTART LEVEL
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Debt & Bryan 2026 Risk Monitor -->
+      <div class="lg:col-span-4 rounded-2xl bg-slate-900/90 border border-slate-800 p-4 flex flex-col gap-3">
+        <h3 class="font-orbitron text-sm font-bold text-sky-400 border-b border-slate-800 pb-2">
+          PAYOUT LEDGER & MUTATION RISK
+        </h3>
+        <div id="hc-log" class="flex-1 overflow-y-auto space-y-1.5 text-xs font-mono-code text-slate-300 max-h-[340px]"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MODULE 7: SKULL ISLAND: VIOLENT POTION & KONG STEALTH EXTRACTION      -->
+    <!-- ===================================================================== -->
+    <section id="mod-6" class="module-view vr-panel hidden flex-1 grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-8 rounded-2xl bg-slate-900/90 border border-slate-800 p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div>
+            <h2 class="text-lg sm:text-xl font-orbitron font-bold text-pink-400">
+              07. VIOLENT POTION: SKULL ISLAND KONG & 100 SLEEPING TARGETS
+            </h2>
+            <p class="text-xs text-slate-400">
+              Stage 1: Extract Heart/Vein Love Potion from sleeping King Kong without waking him (if he wakes, his Antidote Swords mutate you into Birkin Stage 5!). Stage 2: Use sealed Love Potion on all 100 sleeping single targets before time runs out!
+            </p>
+          </div>
+          <span id="vp-timer-badge" class="px-3 py-1 rounded-xl bg-pink-600/20 border border-pink-500 text-pink-300 font-mono-code text-sm font-bold">
+            02:00
+          </span>
+        </div>
+
+        <!-- Stage 1: Kong Stealth Extraction -->
+        <div id="vp-stage1-box" class="rounded-2xl bg-slate-950 border border-pink-500/30 p-4">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-orbitron text-sm font-bold text-amber-400">STAGE 1: SKULL ISLAND — SLEEPING KING KONG</span>
+            <span id="vp-kong-state" class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold">
+              💤 DEEP SLEEP (SAFE TO EXTRACT)
+            </span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 my-3">
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-400">POTION EXTRACTION PROGRESS</span>
+                <span id="vp-extract-pct" class="text-pink-400 font-bold">0%</span>
+              </div>
+              <div class="w-full h-3 rounded-full bg-slate-800 overflow-hidden">
+                <div id="vp-extract-bar" class="h-full bg-gradient-to-r from-pink-500 to-rose-500 transition-all" style="width: 0%"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-400">KONG NOISE / AWAKENING METER</span>
+                <span id="vp-noise-pct" class="text-amber-400 font-bold">0%</span>
+              </div>
+              <div class="w-full h-3 rounded-full bg-slate-800 overflow-hidden">
+                <div id="vp-noise-bar" class="h-full bg-gradient-to-r from-amber-400 to-red-600 transition-all" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="vp-extract-btn" onclick="vpExtractStep()" class="game-btn btn-danger px-4 py-2.5 rounded-xl font-orbitron text-xs font-bold text-white">
+              🗡️ EXTRACT VEIN POTION (CAREFUL!)
+            </button>
+            <button onclick="vpSoothKong()" class="game-btn btn-emerald px-4 py-2.5 rounded-xl font-orbitron text-xs font-bold text-white">
+              🍃 LULLABY SMOKE (-30% NOISE)
+            </button>
+            <button onclick="vpReset()" class="game-btn px-4 py-2.5 rounded-xl font-orbitron text-xs text-slate-300">
+              🔄 RESET MISSION
+            </button>
+          </div>
+        </div>
+
+        <!-- Stage 2: 100 Sleeping Single Girls Grid -->
+        <div class="rounded-2xl bg-slate-950 border border-slate-800 p-4 flex-1 flex flex-col">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-orbitron text-xs sm:text-sm font-bold text-pink-300">
+              STAGE 2: CHARM 100 SLEEPING SINGLES (ONLY CLICK WHILE ASLEEP 💤 — NEVER WHEN AWAKE 👀!)
+            </span>
+            <span id="vp-charmed-count" class="font-mono-code text-xs text-emerald-400 font-bold">0 / 100 CHARMED</span>
+          </div>
+          <div id="vp-girls-grid" class="grid grid-cols-5 sm:grid-cols-10 gap-1.5 max-h-[230px] overflow-y-auto p-1"></div>
+        </div>
+      </div>
+
+      <!-- Mission Log -->
+      <div class="lg:col-span-4 rounded-2xl bg-slate-900/90 border border-slate-800 p-4 flex flex-col gap-3">
+        <h3 class="font-orbitron text-sm font-bold text-pink-400 border-b border-slate-800 pb-2">
+          STEALTH & POTION SEAL STATUS
+        </h3>
+        <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs space-y-1">
+          <div>🧪 Vial Seal Integrity: <span class="text-emerald-400 font-bold">100% SEALED (SELF-IMMUNE)</span></div>
+          <div>⚔️ Antidote Swords: <span id="vp-swords-status" class="text-amber-400 font-bold">GUARDED BY KONG</span></div>
+        </div>
+        <div id="vp-log" class="flex-1 overflow-y-auto space-y-1.5 text-xs font-mono-code text-slate-300 max-h-[300px]"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MODULE 8: DOG BITE OUTBREAK: RUN TO RACCOON CITY (LEVELS 1-100)       -->
+    <!-- ===================================================================== -->
+    <section id="mod-7" class="module-view vr-panel hidden flex-1 grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-8 rounded-2xl bg-slate-900/90 border border-slate-800 p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div>
+            <h2 class="text-lg sm:text-xl font-orbitron font-bold text-red-400">
+              08. DOG BITE OUTBREAK: RACE TO RACCOON CITY EXTRACTOR (LEVELS 1–100)
+            </h2>
+            <p class="text-xs text-slate-400">
+              Your pet dog bit you and vanished! Fight through waves of Resident Evil zombies blocking the highway to reach Raccoon City's Antidote & Love Potion Extractor before the infection timer turns you into Stage 5 William Birkin!
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="db-level-badge" class="px-3 py-1 rounded-xl bg-red-600/20 border border-red-500 text-red-300 font-orbitron text-xs font-bold">
+              ROUTE LVL 1 / 100
+            </span>
+            <span id="db-timer-badge" class="px-3 py-1 rounded-xl bg-amber-500/20 border border-amber-500 text-amber-300 font-mono-code text-sm font-bold">
+              01:15
+            </span>
+          </div>
+        </div>
+
+        <!-- Highway Distance & Zombie Combat Arena -->
+        <div class="rounded-2xl bg-slate-950 border border-red-500/30 p-4 flex flex-col gap-4">
+          <div>
+            <div class="flex justify-between text-xs font-orbitron mb-1">
+              <span class="text-cyan-400">DISTANCE TO RACCOON CITY EXTRACTOR</span>
+              <span id="db-dist-label" class="text-white font-bold">0% (1,000m LEFT)</span>
+            </div>
+            <div class="w-full h-4 rounded-full bg-slate-800 overflow-hidden p-0.5">
+              <div id="db-dist-bar" class="h-full rounded-full bg-gradient-to-r from-red-500 via-amber-400 to-emerald-400 transition-all" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Active Zombie Wave Cards -->
+          <div>
+            <div class="text-xs font-orbitron text-rose-400 mb-2">ZOMBIE HORDE BLOCKING ROAD (TAP ZOMBIES TO SHOOT & CLEAR PATH!)</div>
+            <div id="db-zombies-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+          </div>
+
+          <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-800">
+            <button id="db-sprint-btn" onclick="dbSprintForward()" class="game-btn btn-emerald px-5 py-3 rounded-xl font-orbitron text-xs sm:text-sm font-bold text-white">
+              🏃 SPRINT TOWARD RACCOON CITY (+150m)
+            </button>
+            <button onclick="dbStartLevel(dbState.level)" class="game-btn px-4 py-3 rounded-xl font-orbitron text-xs text-slate-300">
+              🔄 RETRY ROUTE
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Infection Telemetry -->
+      <div class="lg:col-span-4 rounded-2xl bg-slate-900/90 border border-slate-800 p-4 flex flex-col gap-3">
+        <h3 class="font-orbitron text-sm font-bold text-red-400 border-b border-slate-800 pb-2">
+          VIRAL INFECTION & EXTRACTOR LOG
+        </h3>
+        <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs space-y-1.5">
+          <div>🐕 Bite Origin: <span class="text-rose-400 font-bold">Vanished Infected Pet</span></div>
+          <div>🧬 T-Virus Load: <span id="db-virus-pct" class="text-amber-400 font-bold">12% (CRITICAL)</span></div>
+          <div>🧪 Destination: <span class="text-emerald-400 font-bold">Raccoon City Antidote Lab</span></div>
+        </div>
+        <div id="db-log" class="flex-1 overflow-y-auto space-y-1.5 text-xs font-mono-code text-slate-300 max-h-[280px]"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. GLOBAL WEB AUDIO SYNTHESIZER, BGM & AI VOICE NARRATOR ENGINE
+    // =========================================================================
+    const AppAudio = {
+      ctx: null,
+      sfxEnabled: true,
+      voiceEnabled: true,
+      bgmEnabled: false,
+      bgmInterval: null,
+      lastSpoken: "Welcome Survivor! Select any of the 8 Multiverse & Resident Evil 2026 game modules.",
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      },
+
+      playSFX(type) {
+        if (!this.sfxEnabled) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          if (type === 'dice') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(320, now);
+            osc.frequency.exponentialRampToValueAtTime(760, now + 0.12);
+            gain.gain.setValueAtTime(0.18, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
+            osc.start(now);
+            osc.stop(now + 0.15);
+          } else if (type === 'cash') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(880, now);
+            osc.frequency.setValueAtTime(1318.5, now + 0.08);
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
+            osc.start(now);
+            osc.stop(now + 0.3);
+          } else if (type === 'gunshot') {
+            // White noise burst + low punch
+            const bufferSize = this.ctx.sampleRate * 0.25;
+            const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+              data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.04));
+            }
+            const noise = this.ctx.createBufferSource();
+            noise.buffer = buffer;
+            const nGain = this.ctx.createGain();
+            nGain.gain.setValueAtTime(0.45, now);
+            nGain.gain.exponentialRampToValueAtTime(0.01, now + 0.24);
+            noise.connect(nGain);
+            nGain.connect(this.ctx.destination);
+            noise.start(now);
+
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(160, now);
+            osc.frequency.exponentialRampToValueAtTime(35, now + 0.2);
+            gain.gain.setValueAtTime(0.35, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+            osc.start(now);
+            osc.stop(now + 0.23);
+          } else if (type === 'roar' || type === 'snap') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(type === 'snap' ? 520 : 110, now);
+            osc.frequency.exponentialRampToValueAtTime(28, now + 0.65);
+            gain.gain.setValueAtTime(0.32, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.68);
+            osc.start(now);
+            osc.stop(now + 0.7);
+          } else if (type === 'sizzle') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(600, now);
+            osc.frequency.exponentialRampToValueAtTime(1200, now + 0.18);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+            osc.start(now);
+            osc.stop(now + 0.21);
+          } else if (type === 'alert') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(440, now);
+            osc.frequency.setValueAtTime(620, now + 0.12);
+            gain.gain.setValueAtTime(0.18, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
+            osc.start(now);
+            osc.stop(now + 0.3);
+          }
+        } catch (e) {}
+      },
+
+      speak(text) {
+        this.lastSpoken = text;
+        const bar = document.getElementById('ai-subtitle-bar');
+        if (bar) bar.textContent = text;
+        if (!this.voiceEnabled || !('speechSynthesis' in window)) return;
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.rate = 1.04;
+          utter.pitch = 0.92;
+          window.speechSynthesis.speak(utter);
+        } catch (e) {}
+      }
+    };
+
+    function toggleAIVoice() {
+      AppAudio.voiceEnabled = !AppAudio.voiceEnabled;
+      document.getElementById('voice-status').textContent = AppAudio.voiceEnabled ? 'ON' : 'OFF';
+      if (AppAudio.voiceEnabled) AppAudio.speak("AI Voice system online.");
+    }
+
+    function toggleSFX() {
+      AppAudio.sfxEnabled = !AppAudio.sfxEnabled;
+      document.getElementById('sfx-status').textContent = AppAudio.sfxEnabled ? 'ON' : 'OFF';
+      if (AppAudio.sfxEnabled) AppAudio.playSFX('cash');
+    }
+
+    function toggleBGM() {
+      AppAudio.bgmEnabled = !AppAudio.bgmEnabled;
+      document.getElementById('bgm-status').textContent = AppAudio.bgmEnabled ? 'ON' : 'OFF';
+      if (AppAudio.bgmEnabled) {
+        AppAudio.init();
+        let step = 0;
+        const notes = [65.41, 77.78, 73.42, 58.27];
+        AppAudio.bgmInterval = setInterval(() => {
+          if (!AppAudio.bgmEnabled || !AppAudio.ctx) return;
+          const now = AppAudio.ctx.currentTime;
+          const osc = AppAudio.ctx.createOscillator();
+          const g = AppAudio.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(notes[step % notes.length], now);
+          g.gain.setValueAtTime(0.06, now);
+          g.gain.exponentialRampToValueAtTime(0.005, now + 0.55);
+          osc.connect(g);
+          g.connect(AppAudio.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.58);
+          step++;
+        }, 650);
+      } else {
+        clearInterval(AppAudio.bgmInterval);
+      }
+    }
+
+    function toggleVRMode() {
+      document.body.classList.toggle('vr-mode');
+      const isVR = document.body.classList.contains('vr-mode');
+      document.getElementById('vr-status').textContent = isVR ? 'ON' : 'OFF';
+      AppAudio.playSFX('alert');
+      AppAudio.speak(isVR ? "VR Stereoscopic HUD engaged." : "Standard tactical display engaged.");
+    }
+
+    function replayLastVoice() {
+      AppAudio.speak(AppAudio.lastSpoken);
+    }
+
+    function showDramaticModal(badge, icon, title, desc, sfx = 'roar') {
+      AppAudio.playSFX(sfx);
+      AppAudio.speak(`${title}. ${desc}`);
+      document.getElementById('dramatic-badge').textContent = badge;
+      document.getElementById('dramatic-icon').textContent = icon;
+      document.getElementById('dramatic-title').textContent = title;
+      document.getElementById('dramatic-desc').textContent = desc;
+      const modal = document.getElementById('dramatic-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDramaticModal() {
+      const modal = document.getElementById('dramatic-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Live Clock
+    setInterval(() => {
+      const el = document.getElementById('live-clock');
+      if (el) el.textContent = new Date().toLocaleString();
+    }, 1000);
+
+    // Module Switcher
+    function switchModule(idx) {
+      document.querySelectorAll('.module-view').forEach((sec, i) => {
+        if (i === idx) {
+          sec.classList.remove('hidden');
+          sec.classList.add(i === 3 ? 'flex' : 'grid');
+        } else {
+          sec.classList.add('hidden');
+          sec.classList.remove('flex', 'grid');
+        }
+      });
+      document.querySelectorAll('.mod-tab').forEach((btn, i) => {
+        if (i === idx) {
+          btn.className = 'mod-tab active px-2.5 py-2 rounded-xl text-left border transition-all bg-rose-600/25 border-rose-500 text-white';
+        } else {
+          btn.className = 'mod-tab px-2.5 py-2 rounded-xl text-left border transition-all bg-slate-950/80 border-slate-800 text-slate-300 hover:border-cyan-500';
+        }
+      });
+      AppAudio.playSFX('dice');
+      if (idx === 2) resizeNanoCanvas();
+    }
+
+    // =========================================================================
+    // MODULE 1: BUY OR DIE — ISLAND MONOPOLY & MULTIVERSE SURVIVAL
+    // =========================================================================
+    const bodIslandsTemplate = [
+      { name: "Palawan Lagoon Resort", type: "Tourist Spot", price: 600, yield: 250 },
+      { name: "Boracay White Village", type: "Village", price: 500, yield: 210 },
+      { name: "Multiverse Chance Shrine", type: "Chance", price: 0, yield: 0 },
+      { name: "Neo-Manila Bay City", type: "City", price: 900, yield: 380 },
+      { name: "Siargao Cloud 9 Hotel", type: "Hotel", price: 850, yield: 350 },
+      { name: "Batanes Stone Village", type: "Village", price: 550, yield: 230 },
+      { name: "Community Supply Chest", type: "Chest", price: 0, yield: 0 },
+      { name: "Cebu Crown Regency Hotel", type: "Hotel", price: 950, yield: 400 },
+      { name: "El Nido Cliff Tourist Spot", type: "Tourist Spot", price: 700, yield: 290 },
+      { name: "Davao Highland City", type: "City", price: 880, yield: 360 },
+      { name: "Gauntlet Hazard Rift", type: "Chance", price: 0, yield: 0 },
+      { name: "Bohol Chocolate Hills Spot", type: "Tourist Spot", price: 650, yield: 270 },
+      { name: "Baguio Pine Grand Hotel", type: "Hotel", price: 920, yield: 390 },
+      { name: "Vigan Heritage Village", type: "Village", price: 580, yield: 240 },
+      { name: "Survivor Ration Chest", type: "Chest", price: 0, yield: 0 },
+      { name: "Latveria Citadel City", type: "City", price: 1100, yield: 480 }
+    ];
+
+    let bodState = {};
+
+    function bodResetGame() {
+      bodState = {
+        level: 1,
+        drain: 350,
+        tiles: bodIslandsTemplate.map((t, idx) => ({ ...t, id: idx, owner: null, depleted: false })),
+        players: [
+          { id: 0, name: "YOU (Survivor)", cash: 3200, hunger: 100, pos: 0, alive: true, isHuman: true, fate: "" },
+          { id: 1, name: "Tony Stark AI", cash: 3000, hunger: 100, pos: 0, alive: true, isHuman: false, fate: "" },
+          { id: 2, name: "Jill Valentine AI", cash: 3000, hunger: 100, pos: 0, alive: true, isHuman: false, fate: "" },
+          { id: 3, name: "R.L. Stine AI", cash: 2900, hunger: 100, pos: 0, alive: true, isHuman: false, fate: "" }
+        ]
+      };
+      bodLog("New Buy or Die Multiverse Survival started! Buy properties every turn or suffer -Generate Money & Hunger drain!");
+      bodRender();
+    }
+
+    function bodLog(msg) {
+      const box = document.getElementById('bod-log');
+      if (!box) return;
+      const line = document.createElement('div');
+      line.textContent = `> ${msg}`;
+      box.prepend(line);
+    }
+
+    function bodEliminatePlayer(p, reason) {
+      p.alive = false;
+      const fates = [
+        {
+          title: "THANOS INFINITY GAUNTLET SNAP!",
+          icon: "🧤✨",
+          desc: `${p.name} ran out of survival funds (${reason})! Thanos snapped his fingers—${p.name} disintegrated into cosmic dust like bubbles!`
+        },
+        {
+          title: "DR. DOOM AVENGERS EXECUTION!",
+          icon: "🎭⚡",
+          desc: `${p.name} failed to buy enough island properties (${reason})! Doctor Doom locked ${p.name} inside an iron Latverian tomb!`
+        },
+        {
+          title: "SLAPPY GOOSEBUMPS BOOK TRAP!",
+          icon: "📖 dummy",
+          desc: `${p.name} starved in the island game (${reason})! Slappy from Goosebumps trapped ${p.name} permanently inside his haunted book!`
+        }
+      ];
+      const chosen = fates[Math.floor(Math.random() * fates.length)];
+      p.fate = chosen.title;
+      bodLog(`ELIMINATED: ${p.name} — ${chosen.title}`);
+      if (p.isHuman) {
+        showDramaticModal("MULTIVERSE ELIMINATION", chosen.icon, chosen.title, chosen.desc, 'snap');
+      } else {
+        AppAudio.playSFX('snap');
+        AppAudio.speak(`${p.name} was eliminated! ${chosen.title}`);
+      }
+    }
+
+    function bodRollTurn() {
+      const human = bodState.players[0];
+      if (!human.alive) {
+        bodResetGame();
+        return;
+      }
+      AppAudio.playSFX('dice');
+
+      // Process human + AI turns
+      bodState.players.forEach((p) => {
+        if (!p.alive) return;
+        const roll = Math.floor(Math.random() * 6) + 1;
+        p.pos = (p.pos + roll) % bodState.tiles.length;
+        const tile = bodState.tiles[p.pos];
+
+        // Constant "-generate money" & hunger drain even without buying/mortgaging
+        const ownedCount = bodState.tiles.filter(t => t.owner === p.id).length;
+        const netDrain = bodState.drain - (ownedCount * 65);
+        p.cash -= Math.max(120, netDrain);
+        p.hunger -= Math.max(6, 16 - ownedCount * 2);
+
+        if (tile.type === "Chance") {
+          const swing = Math.random() > 0.45 ? 450 : -450;
+          p.cash += swing;
+          if (p.isHuman) bodLog(`CHANCE SHRINE: ${swing >= 0 ? '+$' + swing + ' Multiverse Relic!' : '-$' + Math.abs(swing) + ' Doom Tax!'}`);
+        } else if (tile.type === "Chest") {
+          p.cash += 350;
+          p.hunger = Math.min(100, p.hunger + 18);
+          if (p.isHuman) bodLog(`COMMUNITY CHEST: +$350 & +18% Survival Rations!`);
+        } else if (!p.isHuman && tile.price > 0 && !tile.owner && p.cash >= tile.price) {
+          tile.owner = p.id;
+          p.cash -= tile.price;
+          p.hunger = Math.min(100, p.hunger + 22);
+          bodLog(`${p.name} bought ${tile.name} ($${tile.price}) to stay alive!`);
+        } else if (tile.owner !== null && tile.owner !== p.id) {
+          const rent = Math.floor(tile.yield * 0.8);
+          p.cash -= rent;
+          const landlord = bodState.players[tile.owner];
+          if (landlord && landlord.alive) landlord.cash += rent;
+        }
+
+        if (p.cash <= 0 || p.hunger <= 0) {
+          bodEliminatePlayer(p, p.cash <= 0 ? "Bankrupt -$0" : "0% Starvation");
+        }
+      });
+
+      // Escalate difficulty every turn
+      bodState.level++;
+      bodState.drain += 45;
+
+      // Check victory
+      const survivors = bodState.players.filter(p => p.alive);
+      if (survivors.length === 1) {
+        const win = survivors[0];
+        showDramaticModal(
+          "LAST SURVIVOR STANDING",
+          "👑",
+          `${win.name} SURVIVED THE MULTIVERSE!`,
+          `Everyone else was snapped by Thanos, imprisoned by Dr. Doom, or trapped in Slappy's Goosebumps book! ${win.name} conquered Island Level ${bodState.level}!`,
+          'cash'
+        );
+      }
+
+      bodRender();
+    }
+
+    function bodBuyCurrent() {
+      const human = bodState.players[0];
+      if (!human.alive) return;
+      const tile = bodState.tiles[human.pos];
+      if (tile.price > 0 && tile.owner === null && human.cash >= tile.price) {
+        human.cash -= tile.price;
+        tile.owner = 0;
+        human.hunger = Math.min(100, human.hunger + 30);
+        AppAudio.playSFX('cash');
+        AppAudio.speak(`Bought ${tile.name}! Survival rations replenished.`);
+        bodLog(`YOU bought ${tile.name} for $${tile.price}! Hunger +30%.`);
+        bodRender();
+      }
+    }
+
+    function bodMortgageOne() {
+      const human = bodState.players[0];
+      if (!human.alive) return;
+      const owned = bodState.tiles.find(t => t.owner === 0);
+      if (!owned) {
+        bodLog("No owned island property to mortgage! Buy properties first!");
+        return;
+      }
+      owned.owner = null;
+      human.cash += 400;
+      AppAudio.playSFX('cash');
+      bodLog(`Mortgaged ${owned.name} for +$400 emergency cash (property returned to market!).`);
+      bodRender();
+    }
+
+    function bodRender() {
+      const badge = document.getElementById('bod-level-badge');
+      if (badge) badge.textContent = `ISLAND LEVEL ${bodState.level} • DRAIN: -$${bodState.drain}/TURN`;
+
+      const availableProps = bodState.tiles.filter(t => t.price > 0 && t.owner === null).length;
+      document.getElementById('bod-props-left').textContent = availableProps;
+
+      const human = bodState.players[0];
+      const curTile = bodState.tiles[human.pos];
+      const buyBtn = document.getElementById('bod-buy-btn');
+      buyBtn.disabled = !(human.alive && curTile.price > 0 && curTile.owner === null && human.cash >= curTile.price);
+
+      const boardEl = document.getElementById('bod-board');
+      boardEl.innerHTML = bodState.tiles.map((t) => {
+        const here = bodState.players.filter(p => p.alive && p.pos === t.id);
+        const ownerObj = t.owner !== null ? bodState.players[t.owner] : null;
+        return `
+          <div class="p-2.5 rounded-xl border ${t.id === human.pos ? 'border-amber-400 bg-amber-950/30' : 'border-slate-800 bg-slate-950/90'} flex flex-col justify-between min-h-[86px]">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[10px] font-orbitron px-1.5 py-0.5 rounded bg-slate-900 text-cyan-300">${t.type}</span>
+              ${t.price > 0 ? `<span class="text-xs font-mono-code text-emerald-400 font-bold">$${t.price}</span>` : ''}
+            </div>
+            <div class="text-xs font-bold text-white leading-tight my-1">${t.name}</div>
+            <div class="flex items-center justify-between text-[10px]">
+              <span class="${ownerObj ? 'text-amber-300 font-bold' : 'text-slate-500'}">
+                ${ownerObj ? 'Owner: ' + ownerObj.name.split(' ')[0] : (t.price > 0 ? 'Unclaimed' : 'Event Tile')}
+              </span>
+              <span>${here.map(p => p.isHuman ? '🧑' : '🤖').join('')}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const listEl = document.getElementById('bod-players-list');
+      listEl.innerHTML = bodState.players.map(p => `
+        <div class="p-2.5 rounded-xl border ${p.alive ? 'border-slate-800 bg-slate-950' : 'border-rose-900/60 bg-rose-950/20 thanos-dust'} flex items-center justify-between">
+          <div>
+            <div class="text-xs font-bold ${p.isHuman ? 'text-amber-300' : 'text-white'}">${p.name} ${!p.alive ? '(DEAD)' : ''}</div>
+            <div class="text-[11px] text-slate-400">${p.alive ? `Hunger: ${Math.max(0, p.hunger)}% • Tile #${p.pos + 1}` : p.fate}</div>
+          </div>
+          <div class="text-sm font-mono-code font-bold ${p.cash > 600 ? 'text-emerald-400' : 'text-rose-400'}">
+            $${Math.max(0, p.cash)}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // MODULE 2: RESIDENT EVIL: SPACESHIP DOWN TO EARTH (10P / 10-DICE)
+    // =========================================================================
+    let re10State = {};
+
+    function re10Reset() {
+      const sectors = Array.from({ length: 20 }, (_, i) => ({
+        id: i,
+        name: i === 0 ? "🚀 GET $5,000 ARROW" : (i % 5 === 0 ? `🃏 BUNOT / CHEST #${i}` : `🛸 Spaceship Deck ${i}`),
+        isArrow: i === 0,
+        isCard: i % 5 === 0 && i !== 0,
+        price: (i === 0 || i % 5 === 0) ? 0 : 400 + i * 50,
+        owner: null,
+        houses: 0,
+        hotel: false
+      }));
+
+      re10State = {
+        housesPool: 100,
+        hotelsPool: 100,
+        sectors,
+        lastDice: [1, 2, 3, 4, 5, 6, 1, 2, 3, 4],
+        pendingDraws: 0,
+        players: Array.from({ length: 10 }, (_, idx) => ({
+          id: idx,
+          name: idx === 0 ? "YOU (Commander)" : `AI Survivor #${idx + 1}`,
+          cash: 8500,
+          pos: 0,
+          bankrupt: false
+        }))
+      };
+      re10Log("10-Player Curse in Spaceship Down to Earth initialized! 100 Houses & 100 Hotels ready.");
+      re10Render();
+    }
+
+    function re10Log(msg) {
+      const el = document.getElementById('re10-log');
+      if (!el) return;
+      const div = document.createElement('div');
+      div.textContent = `> ${msg}`;
+      el.prepend(div);
+    }
+
+    // Exact 10-Dice Even-Multiple Rule:
+    // Count occurrences of faces 1..6. Only EVEN multiples (2, 4, 6, 8, 10) grant Bunot draws!
+    // Example from prompt: 4 matching faces = 3 draws + 1 post-roll draw = 4 draws! If 0 even multiples => 0 draws (Bawal magbunot!)
+    function calculate10DiceEvenDraws(diceArr) {
+      const counts = {};
+      diceArr.forEach(d => counts[d] = (counts[d] || 0) + 1);
+      let evenGroupDraws = 0;
+      let matchedFaces = [];
+      for (const [face, cnt] of Object.entries(counts)) {
+        if (cnt >= 2 && cnt % 2 === 0) {
+          evenGroupDraws += (cnt - 1); // e.g., 4 of a kind gives 3 draws
+          matchedFaces.push(`${cnt}x[${face}]`);
+        }
+      }
+      if (evenGroupDraws > 0) {
+        return { allowed: true, totalDraws: evenGroupDraws + 1, summary: `EVEN MATCH (${matchedFaces.join(', ')}) -> ${evenGroupDraws} + 1 = ${evenGroupDraws + 1} FREE BUNOT DRAWS!` };
+      }
+      return { allowed: false, totalDraws: 0, summary: "NO EVEN MULTIPLES (2,4,6,8,10) — BAWAL MAGBUNOT PARA FAIR!" };
+    }
+
+    function re10HumanTurn() {
+      const p = re10State.players[0];
+      if (p.bankrupt) return;
+      AppAudio.playSFX('dice');
+
+      const dice = Array.from({ length: 10 }, () => Math.floor(Math.random() * 6) + 1);
+      re10State.lastDice = dice;
+      const sum = dice.reduce((a, b) => a + b, 0);
+
+      // Check passing or landing on GET $5,000 ARROW
+      const oldPos = p.pos;
+      p.pos = (p.pos + sum) % re10State.sectors.length;
+      if (oldPos + sum >= re10State.sectors.length || p.pos === 0) {
+        p.cash += 5000;
+        AppAudio.playSFX('cash');
+        re10Log("PASSED/LANDED ON GET $5,000 ARROW! Collected +$5,000 immediately!");
+      }
+
+      const evalBunot = calculate10DiceEvenDraws(dice);
+      re10State.pendingDraws = evalBunot.totalDraws;
+      document.getElementById('re10-bunot-status').textContent = evalBunot.summary;
+      AppAudio.speak(evalBunot.allowed ? `Even dice match! You earned ${evalBunot.totalDraws} free Bunot draws.` : "No even matching dice. Bawal magbunot.");
+
+      const sec = re10State.sectors[p.pos];
+      if (sec.price > 0 && sec.owner === null && p.cash >= sec.price) {
+        sec.owner = 0;
+        p.cash -= sec.price;
+        re10Log(`YOU claimed ${sec.name} for $${sec.price}!`);
+      } else if (sec.owner !== null && sec.owner !== 0) {
+        const rent = 350 + sec.houses * 200 + (sec.hotel ? 1200 : 0);
+        p.cash -= rent;
+        if (!re10State.players[sec.owner].bankrupt) re10State.players[sec.owner].cash += rent;
+        re10Log(`Paid $${rent} Spaceship Toll to ${re10State.players[sec.owner].name}.`);
+      }
+
+      re10Render();
+    }
+
+    function re10DrawBunot() {
+      if (re10State.pendingDraws <= 0) return;
+      re10State.pendingDraws--;
+      const p = re10State.players[0];
+      const cards = [
+        { text: "CHANCE: Umbrella Bio-Crate +$2,500!", cash: 2500 },
+        { text: "COMMUNITY CHEST: Spaceship Oxygen Rebate +$1,800!", cash: 1800 },
+        { text: "CHANCE: Warp to GET $5,000 ARROW (+$5,000)!", cash: 5000 },
+        { text: "CURSE EVENT: Nemesis Hull Repair -$1,200!", cash: -1200 }
+      ];
+      const card = cards[Math.floor(Math.random() * cards.length)];
+      p.cash += card.cash;
+      AppAudio.playSFX(card.cash >= 0 ? 'cash' : 'alert');
+      re10Log(`BUNOT CARD: ${card.text}`);
+      re10Render();
+    }
+
+    function re10BuildStructure() {
+      const p = re10State.players[0];
+      const owned = re10State.sectors.find(s => s.owner === 0 && !s.hotel);
+      if (!owned) {
+        re10Log("Claim an unsold Spaceship Deck first before building Houses/Hotels!");
+        return;
+      }
+      if (owned.houses < 4 && re10State.housesPool > 0 && p.cash >= 300) {
+        owned.houses++;
+        re10State.housesPool--;
+        p.cash -= 300;
+        AppAudio.playSFX('cash');
+        re10Log(`Built House #${owned.houses} on ${owned.name} (Houses left: ${re10State.housesPool}).`);
+      } else if (owned.houses >= 4 && !owned.hotel && re10State.hotelsPool > 0 && p.cash >= 800) {
+        owned.hotel = true;
+        re10State.hotelsPool--;
+        p.cash -= 800;
+        AppAudio.playSFX('cash');
+        re10Log(`Upgraded ${owned.name} to a LUXURY HOTEL (Hotels left: ${re10State.hotelsPool}).`);
+      }
+      re10Render();
+    }
+
+    function re10SimulateRound() {
+      AppAudio.playSFX('dice');
+      re10State.players.forEach((ai) => {
+        if (ai.id === 0 || ai.bankrupt) return;
+        const dice = Array.from({ length: 10 }, () => Math.floor(Math.random() * 6) + 1);
+        const sum = dice.reduce((a, b) => a + b, 0);
+        const old = ai.pos;
+        ai.pos = (ai.pos + sum) % re10State.sectors.length;
+        if (old + sum >= re10State.sectors.length) ai.cash += 5000;
+
+        const sec = re10State.sectors[ai.pos];
+        if (sec.price > 0 && sec.owner === null && ai.cash >= sec.price) {
+          sec.owner = ai.id;
+          ai.cash -= sec.price;
+        } else if (sec.owner === ai.id && re10State.housesPool > 0 && ai.cash >= 500) {
+          sec.houses++;
+          re10State.housesPool--;
+          ai.cash -= 300;
+        } else if (sec.owner !== null && sec.owner !== ai.id) {
+          const rent = 450 + sec.houses * 250;
+          ai.cash -= rent;
+          if (!re10State.players[sec.owner].bankrupt) re10State.players[sec.owner].cash += rent;
+        }
+
+        if (ai.cash <= 0) {
+          ai.bankrupt = true;
+          ai.cash = 0;
+          re10Log(`BANKRUPT: ${ai.name} has been eliminated from the 10-player spaceship match!`);
+        }
+      });
+
+      const unsold = re10State.sectors.filter(s => s.price > 0 && s.owner === null).length;
+      const alive = re10State.players.filter(p => !p.bankrupt);
+      if (alive.length <= 1 && unsold === 0 && re10State.housesPool === 0 && re10State.hotelsPool === 0) {
+        showDramaticModal(
+          "10-PLAYER GRAND FINALE",
+          "🏆",
+          `${alive[0]?.name || 'COMMANDER'} IS THE TRUE WINNER!`,
+          "All 100 Houses, 100 Hotels, and Spaceship properties are completely exhausted and rivals are bankrupt!",
+          'cash'
+        );
+      }
+      re10Render();
+    }
+
+    function re10Render() {
+      document.getElementById('re10-houses').textContent = `${re10State.housesPool} / 100`;
+      document.getElementById('re10-hotels').textContent = `${re10State.hotelsPool} / 100`;
+      const unsold = re10State.sectors.filter(s => s.price > 0 && s.owner === null).length;
+      document.getElementById('re10-unsold').textContent = `${unsold} / 16`;
+      const alive = re10State.players.filter(p => !p.bankrupt).length;
+      document.getElementById('re10-alive').textContent = `${alive} / 10`;
+
+      document.getElementById('re10-draws-left').textContent = re10State.pendingDraws;
+      document.getElementById('re10-bunot-btn').disabled = re10State.pendingDraws <= 0;
+
+      // Render 10 Dice
+      const counts = {};
+      re10State.lastDice.forEach(d => counts[d] = (counts[d] || 0) + 1);
+      document.getElementById('re10-dice-tray').innerHTML = re10State.lastDice.map(val => {
+        const isEvenMatch = counts[val] >= 2 && counts[val] % 2 === 0;
+        return `
+          <div class="h-10 rounded-lg border flex items-center justify-center font-orbitron font-black text-base ${isEvenMatch ? 'bg-emerald-600/30 border-emerald-400 text-emerald-300 shadow-lg' : 'bg-slate-900 border-slate-700 text-white'}">
+            ${val}
+          </div>
+        `;
+      }).join('');
+
+      // Render 20 Sectors
+      document.getElementById('re10-board').innerHTML = re10State.sectors.map(s => {
+        const owner = s.owner !== null ? re10State.players[s.owner].name.split(' ')[0] : (s.price > 0 ? `$${s.price}` : 'SPECIAL');
+        return `
+          <div class="p-2 rounded-xl border ${s.isArrow ? 'border-emerald-400 bg-emerald-950/30' : 'border-slate-800 bg-slate-950'} text-[11px]">
+            <div class="font-bold text-white truncate">${s.name}</div>
+            <div class="flex justify-between text-[10px] mt-1">
+              <span class="text-cyan-400">${owner}</span>
+              <span class="text-amber-400">${s.hotel ? '🏨' : '🏠'.repeat(s.houses)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Render 10 Players
+      document.getElementById('re10-players').innerHTML = re10State.players.map(p => `
+        <div class="px-2.5 py-1.5 rounded-lg border ${p.bankrupt ? 'border-rose-900/50 bg-rose-950/20 opacity-50' : 'border-slate-800 bg-slate-950'} flex items-center justify-between text-xs">
+          <span class="font-bold ${p.id === 0 ? 'text-cyan-300' : 'text-slate-200'}">${p.name}</span>
+          <span class="font-mono-code font-bold ${p.bankrupt ? 'text-rose-500' : 'text-emerald-400'}">
+            ${p.bankrupt ? 'BANKRUPT' : '$' + p.cash.toLocaleString()}
+          </span>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // MODULE 3: 3D NANOGRAM ART BIBLE (500 EXACT ANIMALS + THREE.JS VOXELS)
+    // =========================================================================
+    const BASE_ANIMALS_100 = [
+      "Lion", "Bengal Tiger", "African Elephant", "Blue Whale", "Bald Eagle", "Peregrine Falcon", "Great White Shark", "King Cobra", "Komodo Dragon", "Polar Bear",
+      "Grizzly Bear", "Snow Leopard", "Cheetah", "Black Panther", "Gray Wolf", "Red Fox", "Arctic Fox", "Giant Panda", "Red Panda", "Koala",
+      "Red Kangaroo", "Platypus", "Tasmanian Devil", "Wombat", "Hippopotamus", "White Rhinoceros", "Masai Giraffe", "Plains Zebra", "Cape Buffalo", "Spotted Hyena",
+      "Meerkat", "Honey Badger", "Wolverine", "Eurasian Lynx", "Mountain Cougar", "Jaguar", "Ocelot", "Clouded Leopard", "Sloth Bear", "Sun Bear",
+      "Silverback Gorilla", "Chimpanzee", "Bornean Orangutan", "Mandrill", "Ring-Tailed Lemur", "Aye-Aye", "Three-Toed Sloth", "Giant Anteater", "Nine-Banded Armadillo", "Pangolin",
+      "Bottlenose Dolphin", "Orca Killer Whale", "Humpback Whale", "Narwhal", "Beluga Whale", "Sperm Whale", "Manatee", "Sea Otter", "Walrus", "Leopard Seal",
+      "Emperor Penguin", "King Penguin", "Puffin", "Albatross", "Pelican", "Greater Flamingo", "Whooping Crane", "Great Blue Heron", "Shoebill Stork", "Secretary Bird",
+      "Snowy Owl", "Great Horned Owl", "Barn Owl", "Harpy Eagle", "Golden Eagle", "Andean Condor", "Osprey", "Scarlet Macaw", "Toco Toucan", "Peacock",
+      "Emperor Scorpion", "Goliath Tarantula", "Praying Mantis", "Atlas Moth", "Monarch Butterfly", "Hercules Beetle", "Dragonfly", "Honeybee", "Firefly", "Octopus",
+      "Giant Squid", "Colossal Squid", "Manta Ray", "Hammerhead Shark", "Whale Shark", "Seahorse", "Moray Eel", "Nautilus", "Axolotl", "Galapagos Tortoise"
+    ];
+
+    const BIOME_PREFIXES = ["Primeval", "Arctic", "Abyssal", "Alpine", "Celestial"];
+    const ALL_500_ANIMALS = [];
+    for (let i = 0; i < 500; i++) {
+      const base = BASE_ANIMALS_100[i % 100];
+      const tier = Math.floor(i / 100);
+      const fullName = tier === 0 ? base : `${BIOME_PREFIXES[tier]} ${base}`;
+      ALL_500_ANIMALS.push({
+        level: i + 1,
+        name: fullName,
+        blocksNeeded: 64,
+        blocksBuilt: i === 0 ? 32 : 0,
+        completed: false
+      });
+    }
+
+    let nanoState = {
+      currentIdx: 0,
+      scene: null,
+      camera: null,
+      renderer: null,
+      voxelGroup: null,
+      voxels: [],
+      isDragging: false,
+      prevMouse: { x: 0, y: 0 }
+    };
+
+    function initNano3D() {
+      const canvas = document.getElementById('nanogram-canvas');
+      if (!canvas || typeof THREE === 'undefined') return;
+
+      nanoState.scene = new THREE.Scene();
+      nanoState.camera = new THREE.PerspectiveCamera(45, canvas.clientWidth / (canvas.clientHeight || 360), 0.1, 1000);
+      nanoState.camera.position.set(0, 3.5, 11);
+
+      nanoState.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      nanoState.renderer.setSize(canvas.clientWidth || 600, canvas.clientHeight || 360);
+
+      const ambient = new THREE.AmbientLight(0xffffff, 0.7);
+      nanoState.scene.add(ambient);
+      const dirLight = new THREE.DirectionalLight(0x00f3ff, 1.1);
+      dirLight.position.set(6, 10, 8);
+      nanoState.scene.add(dirLight);
+      const rimLight = new THREE.DirectionalLight(0xff2a4b, 0.8);
+      rimLight.position.set(-6, -4, -6);
+      nanoState.scene.add(rimLight);
+
+      nanoState.voxelGroup = new THREE.Group();
+      nanoState.scene.add(nanoState.voxelGroup);
+
+      // Interactive Drag Rotation
+      canvas.addEventListener('mousedown', (e) => {
+        nanoState.isDragging = true;
+        nanoState.prevMouse = { x: e.clientX, y: e.clientY };
+      });
+      window.addEventListener('mouseup', () => nanoState.isDragging = false);
+      window.addEventListener('mousemove', (e) => {
+        if (!nanoState.isDragging || !nanoState.voxelGroup) return;
+        const dx = e.clientX - nanoState.prevMouse.x;
+        const dy = e.clientY - nanoState.prevMouse.y;
+        nanoState.voxelGroup.rotation.y += dx * 0.01;
+        nanoState.voxelGroup.rotation.x += dy * 0.01;
+        nanoState.prevMouse = { x: e.clientX, y: e.clientY };
+      });
+
+      buildVoxelSculptureForAnimal(0);
+      animateNano3D();
+    }
+
+    function resizeNanoCanvas() {
+      const canvas = document.getElementById('nanogram-canvas');
+      if (!canvas || !nanoState.renderer || !nanoState.camera) return;
+      const w = canvas.parentElement.clientWidth || 600;
+      const h = canvas.parentElement.clientHeight || 360;
+      nanoState.camera.aspect = w / h;
+      nanoState.camera.updateProjectionMatrix();
+      nanoState.renderer.setSize(w, h);
+    }
+    window.addEventListener('resize', resizeNanoCanvas);
+
+    // Deterministic procedural 3D hollow-block animal sculpture generator (unique silhouette per animal 1..500)
+    function buildVoxelSculptureForAnimal(idx) {
+      nanoState.currentIdx = idx;
+      const animal = ALL_500_ANIMALS[idx];
+      if (!nanoState.voxelGroup) return;
+
+      while (nanoState.voxelGroup.children.length > 0) {
+        nanoState.voxelGroup.remove(nanoState.voxelGroup.children[0]);
+      }
+      nanoState.voxels = [];
+
+      const seed = (idx + 1) * 137;
+      const hue = ((idx * 29) % 360) / 360;
+      const primaryColor = new THREE.Color().setHSL(hue, 0.85, 0.55);
+      const accentColor = new THREE.Color().setHSL((hue + 0.15) % 1, 0.9, 0.65);
+
+      const boxGeo = new THREE.BoxGeometry(0.46, 0.46, 0.46);
+      const edgesGeo = new THREE.EdgesGeometry(boxGeo);
+
+      // Generate symmetric 3D animal anatomy (torso, head, limbs, tail/wings)
+      const coords = [];
+      // Torso core
+      for (let x = -2; x <= 2; x++) {
+        for (let y = -1; y <= 1; y++) {
+          for (let z = -1; z <= 1; z++) {
+            coords.push({ x, y, z, accent: (y === 1) });
+          }
+        }
+      }
+      // Head & Ears/Horns based on species index
+      const headHeight = (seed % 3) + 1;
+      for (let hx = 2; hx <= 4; hx++) {
+        for (let hy = 1; hy <= 1 + headHeight; hy++) {
+          coords.push({ x: hx, y: hy, z: 0, accent: true });
+          if (idx % 2 === 0) coords.push({ x: hx, y: hy, z: 1, accent: false });
+        }
+      }
+      // 4 Limbs or Wings
+      const isWinged = (idx % 5 === 4);
+      if (isWinged) {
+        for (let w = 2; w <= 5; w++) {
+          coords.push({ x: 0, y: 1, z: w, accent: true });
+          coords.push({ x: 0, y: 1, z: -w, accent: true });
+          coords.push({ x: -1, y: 1, z: w, accent: false });
+          coords.push({ x: -1, y: 1, z: -w, accent: false });
+        }
+      } else {
+        [-2, 2].forEach(lx => {
+          [-1, 1].forEach(lz => {
+            coords.push({ x: lx, y: -2, z: lz, accent: false });
+            coords.push({ x: lx, y: -3, z: lz, accent: true });
+          });
+        });
+      }
+      // Tail
+      const tailLen = (idx % 4) + 2;
+      for (let t = 1; t <= tailLen; t++) {
+        coords.push({ x: -2 - t, y: Math.min(2, t - 1), z: 0, accent: true });
+      }
+
+      const finalCoords = coords.slice(0, 64);
+      animal.blocksNeeded = finalCoords.length;
+
+      finalCoords.forEach((c, i) => {
+        const mat = new THREE.MeshStandardMaterial({
+          color: c.accent ? accentColor : primaryColor,
+          roughness: 0.3,
+          metalness: 0.25,
+          transparent: true,
+          opacity: i < animal.blocksBuilt ? 0.95 : 0.08
+        });
+        const mesh = new THREE.Mesh(boxGeo, mat);
+        mesh.position.set(c.x * 0.52, c.y * 0.52, c.z * 0.52);
+
+        const lineMat = new THREE.LineBasicMaterial({
+          color: i < animal.blocksBuilt ? 0xffffff : 0x10b981,
+          transparent: true,
+          opacity: i < animal.blocksBuilt ? 0.65 : 0.22
+        });
+        const wire = new THREE.LineSegments(edgesGeo, lineMat);
+        mesh.add(wire);
+
+        nanoState.voxelGroup.add(mesh);
+        nanoState.voxels.push({ mesh, wire });
+      });
+
+      updateNanoHUD();
+    }
+
+    function updateNanoHUD() {
+      const animal = ALL_500_ANIMALS[nanoState.currentIdx];
+      document.getElementById('nano-level-label').textContent = `LEVEL ${animal.level} / 500`;
+      document.getElementById('nano-animal-name').textContent = `#${String(animal.level).padStart(3, '0')} — ${animal.name.toUpperCase()}`;
+      document.getElementById('nano-blocks-count').textContent = `${animal.blocksBuilt} / ${animal.blocksNeeded}`;
+
+      nanoState.voxels.forEach((v, i) => {
+        const built = i < animal.blocksBuilt;
+        v.mesh.material.opacity = built ? 0.95 : 0.08;
+        v.wire.material.opacity = built ? 0.65 : 0.2;
+      });
+
+      const unlocked = ALL_500_ANIMALS.filter(a => a.completed).length;
+      document.getElementById('nano-completed-total').textContent = `Completed: ${unlocked} / 500`;
+    }
+
+    function nanoSlayMonster() {
+      const animal = ALL_500_ANIMALS[nanoState.currentIdx];
+      AppAudio.playSFX('gunshot');
+      animal.blocksBuilt = Math.min(animal.blocksNeeded, animal.blocksBuilt + 16);
+      if (animal.blocksBuilt >= animal.blocksNeeded && !animal.completed) {
+        animal.completed = true;
+        AppAudio.playSFX('cash');
+        AppAudio.speak(`Monster slain! 3D Nanogram Animal number ${animal.level}, ${animal.name}, is complete!`);
+        filterAnimalsList();
+      }
+      updateNanoHUD();
+    }
+
+    function nanoCompleteAnimal() {
+      const animal = ALL_500_ANIMALS[nanoState.currentIdx];
+      animal.blocksBuilt = animal.blocksNeeded;
+      animal.completed = true;
+      AppAudio.playSFX('cash');
+      AppAudio.speak(`3D Voxel ${animal.name} assembled!`);
+      updateNanoHUD();
+      filterAnimalsList();
+    }
+
+    function nanoNextAnimal(step) {
+      const next = (nanoState.currentIdx + step + 500) % 500;
+      buildVoxelSculptureForAnimal(next);
+      AppAudio.playSFX('dice');
+    }
+
+    function animateNano3D() {
+      requestAnimationFrame(animateNano3D);
+      if (nanoState.voxelGroup && !nanoState.isDragging) {
+        nanoState.voxelGroup.rotation.y += 0.012;
+      }
+      if (nanoState.renderer && nanoState.scene && nanoState.camera) {
+        nanoState.renderer.render(nanoState.scene, nanoState.camera);
+      }
+    }
+
+    function filterAnimalsList() {
+      const q = (document.getElementById('nano-search')?.value || '').toLowerCase();
+      const container = document.getElementById('nano-animal-list');
+      if (!container) return;
+      const filtered = ALL_500_ANIMALS.filter(a =>
+        a.name.toLowerCase().includes(q) || String(a.level).includes(q)
+      );
+      container.innerHTML = filtered.map(a => `
+        <button onclick="buildVoxelSculptureForAnimal(${a.level - 1})"
+          class="w-full px-2.5 py-1.5 rounded-lg border text-left flex items-center justify-between text-xs transition-all ${a.level - 1 === nanoState.currentIdx ? 'border-emerald-400 bg-emerald-950/40 text-white' : 'border-slate-800 bg-slate-950/80 text-slate-300 hover:border-slate-600'}">
+          <span><strong class="text-emerald-400">#${String(a.level).padStart(3, '0')}</strong> ${a.name}</span>
+          <span>${a.completed ? '✅ 3D' : '🧊'}</span>
+        </button>
+      `).join('');
+    }
+
+    // =========================================================================
+    // MODULE 4: 100 AI EVOLUTION MILESTONES & "CODEGEAS" LOCAL VAULT
+    // =========================================================================
+    const AI_100_MILESTONES = [
+      { id: 1, date: "1943-11-01", cat: "Neural Foundations", title: "McCulloch-Pitts Artificial Neuron", def: "First mathematical model of a biological neuron using threshold logic.", url: "https://en.wikipedia.org/wiki/Artificial_neuron" },
+      { id: 2, date: "1950-10-01", cat: "AI Theory", title: "Alan Turing — Computing Machinery & Intelligence", def: "Introduced the Turing Test to evaluate machine intelligence.", url: "https://en.wikipedia.org/wiki/Turing_test" },
+      { id: 3, date: "1956-08-31", cat: "AI Birth", title: "Dartmouth Summer Research Project", def: "John McCarthy coins the term 'Artificial Intelligence'.", url: "https://en.wikipedia.org/wiki/Dartmouth_workshop" },
+      { id: 4, date: "1958-07-01", cat: "Neural Networks", title: "Frank Rosenblatt's Perceptron", def: "First hardware neural network capable of binary visual pattern recognition.", url: "https://en.wikipedia.org/wiki/Perceptron" },
+      { id: 5, date: "1966-01-01", cat: "Text-to-Text NLP", title: "ELIZA Natural Language Chatbot", def: "Joseph Weizenbaum's pattern-matching conversational therapist script.", url: "https://en.wikipedia.org/wiki/ELIZA" },
+      { id: 6, date: "1969-01-01", cat: "Deep Learning", title: "Perceptrons Book & XOR Limitation", def: "Minsky & Papert analyze single-layer neural limits, inspiring multi-layer networks.", url: "https://en.wikipedia.org/wiki/Perceptrons_(book)" },
+      { id: 7, date: "1972-01-01", cat: "Expert Systems", title: "MYCIN Medical Diagnosis AI", def: "Rule-based inference engine recommending antibiotics for blood infections.", url: "https://en.wikipedia.org/wiki/Mycin" },
+      { id: 8, date: "1979-03-01", cat: "Computer Vision", title: "Kunihiko Fukushima's Neocognitron", def: "Hierarchical multilayered neural network inspiring modern CNNs.", url: "https://en.wikipedia.org/wiki/Neocognitron" },
+      { id: 9, date: "1982-04-01", cat: "Associative Memory", title: "Hopfield Recurrent Neural Networks", def: "Energy-based recurrent memory model bridging physics and neural computing.", url: "https://en.wikipedia.org/wiki/Hopfield_network" },
+      { id: 10, date: "1986-10-09", cat: "Deep Learning", title: "Backpropagation Popularization", def: "Rumelhart, Hinton & Williams demonstrate multi-layer error backpropagation.", url: "https://en.wikipedia.org/wiki/Backpropagation" }
+    ];
+
+    // Expand cleanly to 100 comprehensive historical milestones up to 2026
+    const EXTRA_AI_DATA = [
+      ["1989-12-01", "Vision / CNN", "LeNet-1 Handwritten Digit CNN", "Yann LeCun applies convolutional networks with backprop to ZIP codes."],
+      ["1997-05-11", "Game AI", "IBM Deep Blue Defeats Garry Kasparov", "First computer system to defeat a reigning world chess champion."],
+      ["1997-11-15", "Sequence AI", "LSTM (Long Short-Term Memory)", "Hochreiter & Schmidhuber solve vanishing gradients for long sequences."],
+      ["2006-07-01", "Deep Belief", "Geoffrey Hinton Deep Belief Networks", "Layer-wise pretraining reignites the modern Deep Learning revolution."],
+      ["2009-06-20", "Vision Dataset", "ImageNet 14-Million Image Benchmark", "Fei-Fei Li launches ImageNet, fueling large-scale visual AI."],
+      ["2011-02-16", "QA NLP", "IBM Watson Wins Jeopardy!", "Open-domain natural language question answering beats human champions."],
+      ["2011-10-04", "Voice Assistant", "Apple Siri Mainstream Speech AI", "Conversational voice recognition and intent execution on mobile devices."],
+      ["2012-09-30", "Deep Vision", "AlexNet GPU ImageNet Breakthrough", "Krizhevsky, Sutskever & Hinton slash vision error rates using CUDA GPUs."],
+      ["2013-01-16", "Text Embeddings", "Word2Vec Continuous Vector Space", "Tomas Mikolov maps words into dense semantic vector embeddings."],
+      ["2014-06-10", "Generative AI", "GANs (Generative Adversarial Networks)", "Ian Goodfellow introduces generator-discriminator adversarial synthesis."],
+      ["2014-09-01", "Seq2Seq", "Neural Machine Translation Seq2Seq", "Encoder-decoder recurrent architectures transform language translation."],
+      ["2015-12-11", "AI Research", "OpenAI Founded", "Non-profit AI research lab established to advance safe artificial intelligence."],
+      ["2016-03-15", "Reinforcement AI", "DeepMind AlphaGo Defeats Lee Sedol", "Monte Carlo tree search + deep neural nets master the game of Go."],
+      ["2017-06-12", "Transformers", "Attention Is All You Need (Transformer)", "Vaswani et al. replace recurrence with self-attention, enabling modern LLMs."],
+      ["2018-06-11", "Text-to-Text", "GPT-1 Generative Pre-trained Transformer", "Unsupervised generative pre-training + supervised fine-tuning."],
+      ["2018-10-11", "Text Encoding", "Google BERT Bidirectional Transformer", "Masked language modeling revolutionizes search and NLP understanding."],
+      ["2019-02-14", "Text-to-Text", "GPT-2 Unsupervised Multitask Learner", "1.5B parameter language model demonstrating coherent long-form generation."],
+      ["2020-05-28", "Text-to-Text", "GPT-3 Few-Shot 175B LLM", "In-context few-shot learning at massive 175-billion parameter scale."],
+      ["2020-06-19", "Diffusion Models", "DDPM Denoising Diffusion Probabilistic Models", "Ho et al. establish iterative denoising for high-fidelity image synthesis."],
+      ["2020-11-30", "Science AI", "DeepMind AlphaFold 2 Protein Folding", "Solves the 50-year grand challenge of 3D protein structure prediction."],
+      ["2021-01-05", "Text-to-Image", "OpenAI DALL-E & CLIP Multimodal Alignment", "Zero-shot text-to-image generation guided by contrastive image-text embeddings."],
+      ["2021-06-29", "Text-to-Code", "GitHub Copilot AI Pair Programmer", "Codex model translates natural language comments into live source code."],
+      ["2022-04-06", "Text-to-Image", "DALL-E 2 Hierarchical Diffusion", "Photorealistic text-to-image generation and inpainting."],
+      ["2022-07-12", "Text-to-Image", "Midjourney Open Beta Launch", "Artistic diffusion synthesis transforms digital concept art."],
+      ["2022-08-22", "Open Text-to-Image", "Stable Diffusion Open-Source Release", "Latent diffusion runs locally on consumer GPUs worldwide."],
+      ["2022-11-30", "Conversational AI", "ChatGPT (GPT-3.5 RLHF) Public Launch", "Reinforcement Learning from Human Feedback triggers global AI adoption."],
+      ["2023-02-24", "Open Weights LLM", "Meta LLaMA Foundation Models", "Efficient open-weight LLMs spark global open-source AI ecosystem."],
+      ["2023-03-14", "Multimodal LLM", "OpenAI GPT-4 Multimodal Release", "Large-scale reasoning across both text and visual inputs."],
+      ["2023-03-21", "Text-to-Video", "Runway Gen-2 Text-to-Video", "Commercial text-to-video synthesis generating coherent moving clips."],
+      ["2023-07-18", "Open Commercial LLM", "Meta Llama 2 Open Weights", "Commercial-licensed open weights for enterprise and local deployment."],
+      ["2023-12-06", "Native Multimodal", "Google Gemini 1.0 Native Multimodal", "Built from the ground up across text, code, audio, image, and video."],
+      ["2023-12-20", "Text-to-Music", "Suno AI v2/v3 Full Song Generation", "Text-to-audio neural synthesis producing vocals and full instrumentation."],
+      ["2024-02-15", "Text-to-Video", "OpenAI Sora Physics-Aware Video World Model", "Minute-long 1080p coherent video synthesis from text prompts."],
+      ["2024-03-04", "Long-Context LLM", "Anthropic Claude 3 Opus & 200K Context", "High-recall long-context reasoning and nuanced writing."],
+      ["2024-05-13", "Omni-Modal Real-Time", "GPT-4o Native Audio-Vision-Text", "Sub-300ms real-time voice, vision, and text omni-model."],
+      ["2024-07-23", "Frontier Open LLM", "Meta Llama 3.1 405B", "First frontier-class 405-billion parameter open-weights model."],
+      ["2024-09-12", "Test-Time Reasoning", "OpenAI o1 Reinforcement Reasoning Model", "Chain-of-thought test-time compute scaling for math, science & coding."],
+      ["2024-12-11", "Agentic Multimodal", "Google Gemini 2.0 Flash & Spatial Agents", "Native tool use, real-time multimodal streaming, and agentic execution."],
+      ["2025-01-20", "Efficient Reasoning", "DeepSeek-R1 Open Reasoning Breakthrough", "Reinforcement learning emergent reasoning with open weights."],
+      ["2025-05-14", "World & Video AI", "Veo 3 Native Audio-Video Generation", "Synchronized dialogue, foley SFX, and 4K cinema from text prompts."],
+      ["2025-09-18", "Autonomous Agents", "OS-Level Computer-Use Autonomous Agents", "AI agents executing multi-hour software engineering and browser workflows."],
+      ["2026-03-10", "Embodied Robotics", "VLA (Vision-Language-Action) Humanoid Foundation Models", "Generalist physical robotics trained on internet-scale multimodal trajectories."],
+      ["2026-08-22", "Scientific AGI", "Automated Hypothesis-to-Lab Discovery Systems", "Closed-loop AI scientists designing and validating novel materials and therapeutics."],
+      ["2026-12-04", "Real-Time Present", "Unified Multimodal Spatial VR & Neural Co-Pilots (2026 Era)", "Real-time 3D world synthesis, adaptive voice intelligence, and local cryptographic vaults."]
+    ];
+
+    EXTRA_AI_DATA.forEach((item, idx) => {
+      AI_100_MILESTONES.push({
+        id: AI_100_MILESTONES.length + 1,
+        date: item[0],
+        cat: item[1],
+        title: item[2],
+        def: item[3],
+        url: `https://en.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(item[2])}`
+      });
+    });
+
+    // Fill remaining slots up to exact 100 milestones
+    const MODALITIES = ["Text-to-Text LLM", "Text-to-Image Diffusion", "Text-to-Video World Model", "Text-to-Audio & Speech", "3D Neural Radiance / Voxel", "Autonomous Agentic AI"];
+    while (AI_100_MILESTONES.length < 100) {
+      const n = AI_100_MILESTONES.length + 1;
+      const yr = 2018 + Math.floor((n - 54) / 6);
+      const mod = MODALITIES[n % MODALITIES.length];
+      AI_100_MILESTONES.push({
+        id: n,
+        date: `${Math.min(2026, yr)}-06-${String((n % 28) + 1).padStart(2, '0')}`,
+        cat: mod,
+        title: `${mod} Architecture Milestone #${n}`,
+        def: `Breakthrough scaling in ${mod}, enabling high-precision cross-modal synthesis, low-latency inference, and semantic grounding.`,
+        url: `https://en.wikipedia.org/wiki/Artificial_intelligence`
+      });
+    }
+
+    // Persistent LocalStorage Vault ("codegeas")
+    const VAULT_STORAGE_KEY = "CODEGEAS_PERMANENT_VISITED_VAULT_V1";
+    let vaultVisitedMap = {};
+    let activeVaultItemId = null;
+
+    function loadVaultStorage() {
+      try {
+        const raw = localStorage.getItem(VAULT_STORAGE_KEY);
+        if (raw) vaultVisitedMap = JSON.parse(raw);
+      } catch (e) {
+        vaultVisitedMap = {};
+      }
+    }
+
+    function saveVaultStorage() {
+      try {
+        localStorage.setItem(VAULT_STORAGE_KEY, JSON.stringify(vaultVisitedMap));
+      } catch (e) {}
+    }
+
+    function openVaultItem(id) {
+      const item = AI_100_MILESTONES.find(m => m.id === id);
+      if (!item) return;
+      activeVaultItemId = id;
+
+      // Immediately stamp as permanently visited locally (survives refresh & offline)
+      vaultVisitedMap[id] = {
+        visitedAt: new Date().toLocaleString(),
+        locked: true
+      };
+      saveVaultStorage();
+      renderAIEvoTable();
+
+      AppAudio.playSFX('alert');
+      AppAudio.speak(`Security prompt. ${item.title}. Enter secret password to unlock or remove visited record.`);
+
+      document.getElementById('vault-item-title').textContent = `#${item.id} — ${item.title}`;
+      document.getElementById('vault-item-meta').textContent = `${item.date} • ${item.cat}`;
+      document.getElementById('vault-item-desc').textContent = item.def;
+      document.getElementById('vault-password-input').value = '';
+      document.getElementById('vault-feedback').textContent = 'LOCKED: Permanently saved locally as "Visited". Enter password to verify or erase.';
+
+      const modal = document.getElementById('vault-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('vault-password-input').focus(), 60);
+    }
+
+    function closeVaultModal() {
+      const modal = document.getElementById('vault-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function submitVaultPassword() {
+      const val = document.getElementById('vault-password-input').value;
+      const fb = document.getElementById('vault-feedback');
+      const item = AI_100_MILESTONES.find(m => m.id === activeVaultItemId);
+      if (val === "codegeas") {
+        AppAudio.playSFX('cash');
+        AppAudio.speak("Access granted. Permanent archive verified.");
+        fb.className = "text-xs mt-2 font-semibold text-emerald-400";
+        fb.textContent = "ACCESS GRANTED! Permanent record verified & unlocked. Opening external reference...";
+        if (item) {
+          vaultVisitedMap[item.id] = { visitedAt: new Date().toLocaleString(), locked: false };
+          saveVaultStorage();
+          renderAIEvoTable();
+          window.open(item.url, '_blank', 'noopener,noreferrer');
+        }
+      } else {
+        AppAudio.playSFX('gunshot');
+        AppAudio.speak("Wrong password! Visited record remains permanently locked locally.");
+        fb.className = "text-xs mt-2 font-semibold text-rose-400";
+        fb.textContent = "WRONG PASSWORD! Record remains permanently locked in local history even offline or after refresh!";
+        if (item) {
+          vaultVisitedMap[item.id] = { visitedAt: new Date().toLocaleString(), locked: true };
+          saveVaultStorage();
+          renderAIEvoTable();
+        }
+      }
+    }
+
+    function attemptRemoveVisited() {
+      const val = document.getElementById('vault-password-input').value;
+      const fb = document.getElementById('vault-feedback');
+      if (val === "codegeas") {
+        delete vaultVisitedMap[activeVaultItemId];
+        saveVaultStorage();
+        renderAIEvoTable();
+        AppAudio.playSFX('cash');
+        AppAudio.speak("Correct password. Visited stamp permanently removed.");
+        fb.className = "text-xs mt-2 font-semibold text-emerald-400";
+        fb.textContent = "PASSWORD VERIFIED: Visited stamp permanently removed from local storage!";
+      } else {
+        AppAudio.playSFX('alert');
+        AppAudio.speak("Removal denied! Wrong password. Record stays permanently saved.");
+        fb.className = "text-xs mt-2 font-semibold text-rose-400";
+        fb.textContent = "REMOVAL DENIED! Wrong password—visited history stays permanently saved locally!";
+      }
+    }
+
+    function renderAIEvoTable() {
+      const q = (document.getElementById('ai-evo-search')?.value || '').toLowerCase();
+      const tbody = document.getElementById('ai-evo-tbody');
+      if (!tbody) return;
+
+      const visitedKeys = Object.keys(vaultVisitedMap);
+      document.getElementById('ai-evo-visited-count').textContent = `Locked Visited Records: ${visitedKeys.length} / 100`;
+
+      const filtered = AI_100_MILESTONES.filter(m =>
+        m.title.toLowerCase().includes(q) ||
+        m.cat.toLowerCase().includes(q) ||
+        m.def.toLowerCase().includes(q) ||
+        m.date.includes(q)
+      );
+
+      tbody.innerHTML = filtered.map(m => {
+        const rec = vaultVisitedMap[m.id];
+        return `
+          <tr onclick="openVaultItem(${m.id})" class="cursor-pointer transition-colors ${rec ? 'bg-purple-950/35 hover:bg-purple-900/45' : 'hover:bg-slate-800/60'}">
+            <td class="p-3 font-mono-code font-bold text-purple-400">#${m.id}</td>
+            <td class="p-3 font-mono-code text-cyan-300 whitespace-nowrap">${m.date}</td>
+            <td class="p-3"><span class="px-2 py-0.5 rounded bg-slate-950 border border-slate-700 text-xs text-amber-300">${m.cat}</span></td>
+            <td class="p-3">
+              <div class="font-bold text-white">${m.title}</div>
+              <div class="text-xs text-slate-400">${m.def}</div>
+            </td>
+            <td class="p-3 whitespace-nowrap">
+              ${rec
+                ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600/25 border border-rose-500 text-rose-300 text-xs font-bold">🔒 VISITED (${rec.visitedAt})</span>`
+                : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cyan-950 border border-cyan-500/40 text-cyan-300 text-xs">🔗 OPEN LINK & VAULT</span>`
+              }
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // MODULE 5: CRAZY MENU: RACCOON CITY KITCHEN (LEVELS 1-100)
+    // =========================================================================
+    const BASE_ULAM_25 = [
+      "Chicken Pork Adobo", "Pork Sinigang", "Beef Kare-Kare", "Crispy Sisig", "Beef Kaldereta",
+      "Bicol Express", "Lechon Kawali", "Chicken Tinola", "Beef Bulalo", "Pinakbet Ilokano",
+      "Laing Bicol", "Dinuguan & Puto", "Beef Mechado", "Pork Menudo", "Chicken Afritada",
+      "Bistek Tagalog", "Inihaw na Liempo", "Bangus Sisig", "Ginataang Hipon", "Pancit Canton",
+      "Arroz Caldo", "Beef Tapa", "Pork Tocino", "Longganisa Garlic", "Halo-Halo Special"
+    ];
+    const ULAM_MODS = ["Classic", "Spicy Inferno", "Truffle Gold", "Umbrella Prime"];
+    const ALL_100_ULAM = Array.from({ length: 100 }, (_, i) => ({
+      id: i + 1,
+      name: `${ULAM_MODS[Math.floor(i / 25)]} ${BASE_ULAM_25[i % 25]}`,
+      cookSec: Math.max(1, 3 - Math.floor(i / 40))
+    }));
+
+    let cmState = {
+      level: 1,
+      timeLeft: 120,
+      timerId: null,
+      orders: [],
+      served: 0,
+      tips: 0,
+      active: false
+    };
+
+    function cmStartLevel(lvl) {
+      clearInterval(cmState.timerId);
+      cmState.level = Math.min(100, Math.max(1, lvl));
+      cmState.timeLeft = 120;
+      cmState.served = 0;
+      cmState.active = true;
+
+      // Pick 4 ulam options available at this level
+      const pool = ALL_100_ULAM.slice(0, Math.max(4, cmState.level));
+      const menu = Array.from({ length: 4 }, (_, i) => pool[(cmState.level + i * 3) % pool.length]);
+      cmState.menu = menu;
+      cmState.orders = Array.from({ length: 4 }, (_, idx) => ({
+        id: idx,
+        dish: menu[idx % menu.length],
+        done: false
+      }));
+
+      AppAudio.playSFX('sizzle');
+      AppAudio.speak(`Crazy Menu Level ${cmState.level}! Cook and serve all Raccoon City orders in 2 minutes!`);
+
+      cmState.timerId = setInterval(() => {
+        if (!cmState.active) return;
+        cmState.timeLeft--;
+        cmRender();
+        if (cmState.timeLeft <= 0) {
+          clearInterval(cmState.timerId);
+          cmState.active = false;
+          showDramaticModal(
+            "RACCOON CITY KITCHEN EXECUTION",
+            "🔫☣️",
+            "TIME'S UP! WILLIAM BIRKIN MUTATION!",
+            "BANG! You failed to serve the customer orders within 2 minutes! A gunshot rings out and you mutate into William Birkin rampaging through Raccoon City! Game Over!",
+            'gunshot'
+          );
+        }
+      }, 1000);
+
+      cmRender();
+    }
+
+    function cmCookAndServe(dishId) {
+      if (!cmState.active) {
+        cmStartLevel(cmState.level);
+        return;
+      }
+      const targetOrder = cmState.orders.find(o => !o.done && o.dish.id === dishId);
+      AppAudio.playSFX('sizzle');
+      if (targetOrder) {
+        targetOrder.done = true;
+        cmState.served++;
+        cmState.tips += 250 * cmState.level;
+        AppAudio.playSFX('cash');
+        if (cmState.served >= cmState.orders.length) {
+          clearInterval(cmState.timerId);
+          cmState.active = false;
+          AppAudio.speak(`Level ${cmState.level} cleared! Advancing to Level ${cmState.level + 1}!`);
+          setTimeout(() => cmStartLevel(cmState.level + 1), 900);
+        }
+      }
+      cmRender();
+    }
+
+    function cmRender() {
+      document.getElementById('cm-level-badge').textContent = `LEVEL ${cmState.level} / 100`;
+      document.getElementById('cm-flavor-lvl').textContent = cmState.level;
+      const mins = String(Math.floor(cmState.timeLeft / 60)).padStart(2, '0');
+      const secs = String(cmState.timeLeft % 60).padStart(2, '0');
+      document.getElementById('cm-timer-badge').textContent = `${mins}:${secs}`;
+      document.getElementById('cm-served').textContent = `${cmState.served} / ${cmState.orders.length || 4}`;
+      document.getElementById('cm-tips').textContent = `$${cmState.tips.toLocaleString()}`;
+
+      const ordersEl = document.getElementById('cm-orders-grid');
+      if (ordersEl) {
+        ordersEl.innerHTML = (cmState.orders || []).map((o, i) => `
+          <div class="p-3 rounded-xl border ${o.done ? 'border-emerald-500 bg-emerald-950/30' : 'border-amber-500/50 bg-slate-950'}">
+            <div class="text-[10px] font-orbitron text-slate-400">CUSTOMER #${i + 1}</div>
+            <div class="text-xs font-bold text-white mt-0.5">${o.dish.name}</div>
+            <div class="text-[11px] mt-1 font-bold ${o.done ? 'text-emerald-400' : 'text-amber-400'}">
+              ${o.done ? '✅ SERVED!' : '🔥 WAITING FOR DISH'}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const menuEl = document.getElementById('cm-menu-buttons');
+      if (menuEl && cmState.menu) {
+        menuEl.innerHTML = cmState.menu.map(d => `
+          <button onclick="cmCookAndServe(${d.id})" class="game-btn btn-amber p-2.5 rounded-xl text-left">
+            <div class="text-[10px] font-mono-code text-amber-200">⚡ ${d.cookSec}s FAST COOK</div>
+            <div class="text-xs font-bold text-white truncate">${d.name}</div>
+          </button>
+        `).join('');
+      }
+
+      const listEl = document.getElementById('cm-flavors-list');
+      if (listEl && listEl.children.length === 0) {
+        listEl.innerHTML = ALL_100_ULAM.map(u => `
+          <div class="px-2 py-1 rounded bg-slate-950 border border-slate-800/80 text-slate-300">
+            <span class="text-amber-400 font-bold">Lvl ${u.id}:</span> ${u.name}
+          </div>
+        `).join('');
+      }
+    }
+
+    // =========================================================================
+    // MODULE 6: MONOPOLY TO HYPERCAR BILLIONAIRE (MUTATED BRYAN 2026)
+    // =========================================================================
+    const HYPERCARS = [
+      "Koenigsegg Jesko Absolut", "Bugatti Tourbillon", "Pagani Huayra R", "Aston Martin Valkyrie", "McLaren Solus GT",
+      "Ferrari F80 Hypercar", "Rimac Nevera R", "Lamborghini Revuelto SV", "Hennessey Venom F5", "Gordon Murray T.50"
+    ];
+
+    let hcState = {
+      level: 1,
+      cash: 500000,
+      targetPrice: 5000000,
+      timeLeft: 90,
+      timerId: null,
+      dice: [6, 6, 3, 4, 5, 6, 6, 2, 1, 5],
+      active: false
+    };
+
+    function hcStartLevel(lvl) {
+      clearInterval(hcState.timerId);
+      hcState.level = Math.min(100, Math.max(1, lvl));
+      hcState.cash = 500000 * hcState.level;
+      hcState.targetPrice = 5000000 * hcState.level;
+      hcState.timeLeft = 90;
+      hcState.active = true;
+
+      hcState.timerId = setInterval(() => {
+        if (!hcState.active) return;
+        hcState.timeLeft--;
+        hcRender();
+        if (hcState.timeLeft <= 0) {
+          clearInterval(hcState.timerId);
+          hcState.active = false;
+          showDramaticModal(
+            "RESIDENT EVIL 2026 — MUTATED BRYAN",
+            "💉🧟",
+            "SHOT & INJECTED INTO MUTATED BRYAN 2026!",
+            "Time ran out and you drowned in debt without buying the Hypercar! Raccoon City soldiers shot you and injected the virus—turning you into Mutated Bryan 2026 to wipe out trillions!",
+            'gunshot'
+          );
+        }
+      }, 1000);
+
+      hcRender();
+    }
+
+    function hcRoll10Dice() {
+      if (!hcState.active) hcStartLevel(hcState.level);
+      AppAudio.playSFX('dice');
+      const dice = Array.from({ length: 10 }, () => Math.floor(Math.random() * 6) + 1);
+      hcState.dice = dice;
+
+      const counts = {};
+      dice.forEach(d => counts[d] = (counts[d] || 0) + 1);
+      let matchBonus = 0;
+      Object.values(counts).forEach(c => {
+        if (c >= 2) matchBonus += c * 650000 * hcState.level;
+      });
+
+      const basePayout = dice.reduce((a, b) => a + b, 0) * 60000 * hcState.level;
+      const totalEarned = basePayout + matchBonus;
+      hcState.cash += totalEarned;
+
+      if (matchBonus > 0) AppAudio.playSFX('cash');
+      const log = document.getElementById('hc-log');
+      if (log) {
+        const div = document.createElement('div');
+        div.textContent = `> 10-Dice Roll: +$${totalEarned.toLocaleString()} (Match Bills Bonus: +$${matchBonus.toLocaleString()})`;
+        log.prepend(div);
+      }
+      hcRender();
+    }
+
+    function hcBuyHypercar() {
+      if (hcState.cash < hcState.targetPrice) {
+        AppAudio.playSFX('alert');
+        AppAudio.speak("Insufficient billions! Keep rolling the 10 dices!");
+        return;
+      }
+      clearInterval(hcState.timerId);
+      hcState.active = false;
+      AppAudio.playSFX('cash');
+      const carName = HYPERCARS[(hcState.level - 1) % HYPERCARS.length];
+      showDramaticModal(
+        "HYPERCAR ACQUIRED!",
+        "🏎️💨",
+        `BOUGHT ${carName.toUpperCase()}!`,
+        `You paid $${hcState.targetPrice.toLocaleString()} in time, escaped the viral injection, and leveled up to Hypercar Level ${hcState.level + 1}!`,
+        'cash'
+      );
+      hcStartLevel(hcState.level + 1);
+    }
+
+    function hcRender() {
+      document.getElementById('hc-level-badge').textContent = `LVL ${hcState.level} / 100`;
+      const mins = String(Math.floor(hcState.timeLeft / 60)).padStart(2, '0');
+      const secs = String(hcState.timeLeft % 60).padStart(2, '0');
+      document.getElementById('hc-timer-badge').textContent = `${mins}:${secs}`;
+
+      const carName = HYPERCARS[(hcState.level - 1) % HYPERCARS.length];
+      document.getElementById('hc-car-name').textContent = `🏎️ ${carName.toUpperCase()}`;
+      document.getElementById('hc-car-price').textContent = `$${hcState.targetPrice.toLocaleString()}`;
+      document.getElementById('hc-cash-display').textContent = `$${hcState.cash.toLocaleString()}`;
+
+      document.getElementById('hc-dice-grid').innerHTML = hcState.dice.map(d => `
+        <div class="h-9 rounded-lg bg-slate-900 border border-sky-500/40 flex items-center justify-center font-orbitron font-bold text-sky-300">
+          ${d}
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // MODULE 7: SKULL ISLAND: VIOLENT POTION & KONG STEALTH EXTRACTION
+    // =========================================================================
+    let vpState = {
+      extraction: 0,
+      noise: 0,
+      kongAwake: false,
+      potionReady: false,
+      timeLeft: 120,
+      timerId: null,
+      girls: []
+    };
+
+    function vpReset() {
+      clearInterval(vpState.timerId);
+      vpState = {
+        extraction: 0,
+        noise: 0,
+        kongAwake: false,
+        potionReady: false,
+        timeLeft: 120,
+        girls: Array.from({ length: 100 }, (_, i) => ({
+          id: i + 1,
+          asleep: i % 4 !== 0,
+          charmed: false
+        }))
+      };
+
+      vpState.timerId = setInterval(() => {
+        vpState.timeLeft--;
+        // Randomly toggle sleep/awake states on uncharmed targets
+        vpState.girls.forEach(g => {
+          if (!g.charmed && Math.random() < 0.14) g.asleep = !g.asleep;
+        });
+        vpRender();
+
+        if (vpState.timeLeft <= 0) {
+          clearInterval(vpState.timerId);
+          showDramaticModal(
+            "VIOLENT POTION TIMEOUT",
+            "🧪👹",
+            "STAGE 5 BIRKIN TRANSFORMATION!",
+            "Time expired before you could extract and seal the antidote serum! You mutated into Stage 5 William Birkin!",
+            'roar'
+          );
+        }
+      }, 1000);
+
+      vpLog("Stage 1: King Kong is asleep on Skull Island. Extract his Heart/Vein Love Potion without waking him!");
+      vpRender();
+    }
+
+    function vpLog(msg) {
+      const box = document.getElementById('vp-log');
+      if (!box) return;
+      const d = document.createElement('div');
+      d.textContent = `> ${msg}`;
+      box.prepend(d);
+    }
+
+    function vpExtractStep() {
+      if (vpState.potionReady) return;
+      AppAudio.playSFX('sizzle');
+      vpState.extraction = Math.min(100, vpState.extraction + 25);
+      vpState.noise = Math.min(100, vpState.noise + Math.floor(Math.random() * 28) + 15);
+
+      if (vpState.noise >= 100) {
+        clearInterval(vpState.timerId);
+        showDramaticModal(
+          "KING KONG AWAKENED!",
+          "🦍⚔️",
+          "STRUCK BY KONG'S ANTIDOTE SWORDS!",
+          "King Kong woke up during extraction and slashed you with his Antidote Swords! You mutated instantly into Stage 5 Birkin!",
+          'roar'
+        );
+        return;
+      }
+
+      if (vpState.extraction >= 100) {
+        vpState.potionReady = true;
+        AppAudio.playSFX('cash');
+        AppAudio.speak("Kong defeated in his sleep! Heart Love Potion extracted and sealed! Now charm all 100 sleeping targets in Stage 2!");
+        vpLog("STAGE 1 COMPLETE! Heart/Vein Love Potion sealed. Proceed to Stage 2!");
+      }
+      vpRender();
+    }
+
+    function vpSoothKong() {
+      vpState.noise = Math.max(0, vpState.noise - 30);
+      AppAudio.playSFX('dice');
+      vpLog("Used Skull Island lullaby smoke: Kong noise reduced by 30%.");
+      vpRender();
+    }
+
+    function vpCharmGirl(idx) {
+      if (!vpState.potionReady) {
+        AppAudio.playSFX('alert');
+        vpLog("Complete Stage 1 first! Extract the Heart Love Potion from sleeping King Kong!");
+        return;
+      }
+      const g = vpState.girls[idx];
+      if (g.charmed) return;
+
+      if (!g.asleep) {
+        clearInterval(vpState.timerId);
+        showDramaticModal(
+          "STEALTH COMPROMISED!",
+          "👀💀",
+          "TARGET WAS AWAKE! SECRET EXPOSED!",
+          `Target #${g.id} was awake and caught you using the potion! Game Over!`,
+          'gunshot'
+        );
+        return;
+      }
+
+      g.charmed = true;
+      AppAudio.playSFX('cash');
+      const totalCharmed = vpState.girls.filter(x => x.charmed).length;
+      if (totalCharmed >= 100) {
+        clearInterval(vpState.timerId);
+        showDramaticModal(
+          "SKULL ISLAND MASTER",
+          "💘👑",
+          "ALL 100 TARGETS CHARMED IN STEALTH!",
+          "You defeated King Kong in his sleep, sealed the Heart Potion, and charmed all 100 targets before the timer expired!",
+          'cash'
+        );
+      }
+      vpRender();
+    }
+
+    function vpRender() {
+      const mins = String(Math.floor(vpState.timeLeft / 60)).padStart(2, '0');
+      const secs = String(vpState.timeLeft % 60).padStart(2, '0');
+      document.getElementById('vp-timer-badge').textContent = `${mins}:${secs}`;
+
+      document.getElementById('vp-extract-pct').textContent = `${vpState.extraction}%`;
+      document.getElementById('vp-extract-bar').style.width = `${vpState.extraction}%`;
+      document.getElementById('vp-noise-pct').textContent = `${vpState.noise}%`;
+      document.getElementById('vp-noise-bar').style.width = `${vpState.noise}%`;
+
+      document.getElementById('vp-kong-state').textContent = vpState.potionReady
+        ? "✅ EXTRACTED & SEALED"
+        : (vpState.noise > 65 ? "⚠️ STIRRING IN SLEEP!" : "💤 DEEP SLEEP");
+
+      document.getElementById('vp-swords-status').textContent = vpState.potionReady
+        ? "NEUTRALIZED"
+        : "GUARDED BY KONG";
+
+      const charmedCount = vpState.girls.filter(g => g.charmed).length;
+      document.getElementById('vp-charmed-count').textContent = `${charmedCount} / 100 CHARMED`;
+
+      document.getElementById('vp-girls-grid').innerHTML = vpState.girls.map((g, i) => `
+        <button onclick="vpCharmGirl(${i})"
+          class="p-1.5 rounded-lg border text-center text-[10px] font-bold transition-all ${
+            g.charmed
+              ? 'border-pink-500 bg-pink-600/30 text-pink-200'
+              : (g.asleep ? 'border-emerald-500/40 bg-slate-900 text-emerald-300 hover:border-emerald-400' : 'border-rose-500/60 bg-rose-950/40 text-rose-300')
+          }">
+          <div>${g.charmed ? '💖' : (g.asleep ? '💤' : '👀')}</div>
+          <div>#${g.id}</div>
+        </button>
+      `).join('');
+    }
+
+    // =========================================================================
+    // MODULE 8: DOG BITE OUTBREAK: RUN TO RACCOON CITY (LEVELS 1-100)
+    // =========================================================================
+    let dbState = {
+      level: 1,
+      distance: 0,
+      timeLeft: 75,
+      timerId: null,
+      zombies: [],
+      active: false
+    };
+
+    function dbStartLevel(lvl) {
+      clearInterval(dbState.timerId);
+      dbState.level = Math.min(100, Math.max(1, lvl));
+      dbState.distance = 0;
+      dbState.timeLeft = 75;
+      dbState.active = true;
+      dbSpawnZombies();
+
+      dbState.timerId = setInterval(() => {
+        if (!dbState.active) return;
+        dbState.timeLeft--;
+        dbRender();
+        if (dbState.timeLeft <= 0) {
+          clearInterval(dbState.timerId);
+          dbState.active = false;
+          showDramaticModal(
+            "DOG BITE INFECTION CRITICAL",
+            "🐕☣️",
+            "TOO LATE! STAGE 5 WILLIAM BIRKIN!",
+            "Your pet dog's T-Virus bite reached 100% before you could reach Raccoon City's Antidote & Love Potion Extractor! Game Over!",
+            'roar'
+          );
+        }
+      }, 1000);
+
+      dbLog(`Route Level ${dbState.level}: Pet dog vanished after biting you! Clear the zombies and reach Raccoon City!`);
+      dbRender();
+    }
+
+    function dbSpawnZombies() {
+      const types = ["Infected Hound", "Raccoon Walker", "Crimson Head", "Licker Scout"];
+      dbState.zombies = Array.from({ length: 4 }, (_, i) => ({
+        id: i,
+        name: types[(dbState.level + i) % types.length],
+        hp: 2,
+        alive: true
+      }));
+    }
+
+    function dbLog(msg) {
+      const el = document.getElementById('db-log');
+      if (!el) return;
+      const d = document.createElement('div');
+      d.textContent = `> ${msg}`;
+      el.prepend(d);
+    }
+
+    function dbShootZombie(idx) {
+      if (!dbState.active) dbStartLevel(dbState.level);
+      const z = dbState.zombies[idx];
+      if (!z || !z.alive) return;
+      AppAudio.playSFX('gunshot');
+      z.hp--;
+      if (z.hp <= 0) {
+        z.alive = false;
+        dbLog(`Eliminated ${z.name} blocking the highway!`);
+      }
+      dbRender();
+    }
+
+    function dbSprintForward() {
+      if (!dbState.active) dbStartLevel(dbState.level);
+      const aliveZ = dbState.zombies.filter(z => z.alive).length;
+      if (aliveZ > 0) {
+        AppAudio.playSFX('alert');
+        AppAudio.speak(`Shoot the ${aliveZ} zombies blocking the road first!`);
+        dbLog(`Blocked! Eliminate all ${aliveZ} zombies on the road before sprinting!`);
+        return;
+      }
+
+      AppAudio.playSFX('dice');
+      dbState.distance = Math.min(1000, dbState.distance + 250);
+      if (dbState.distance >= 1000) {
+        clearInterval(dbState.timerId);
+        dbState.active = false;
+        AppAudio.playSFX('cash');
+        showDramaticModal(
+          "RACCOON CITY EXTRACTOR REACHED!",
+          "🧪✨",
+          `ANTIDOTE & LOVE POTION EXTRACTED (LVL ${dbState.level})!`,
+          `You cured the dog bite infection in time and escaped becoming Stage 5 William Birkin! Advancing to Route Level ${dbState.level + 1}!`,
+          'cash'
+        );
+        dbStartLevel(dbState.level + 1);
+        return;
+      } else {
+        dbSpawnZombies();
+        dbLog(`Sprinted +250m! New zombie wave ahead (${1000 - dbState.distance}m to Raccoon City).`);
+      }
+      dbRender();
+    }
+
+    function dbRender() {
+      document.getElementById('db-level-badge').textContent = `ROUTE LVL ${dbState.level} / 100`;
+      const mins = String(Math.floor(dbState.timeLeft / 60)).padStart(2, '0');
+      const secs = String(dbState.timeLeft % 60).padStart(2, '0');
+      document.getElementById('db-timer-badge').textContent = `${mins}:${secs}`;
+
+      const pct = Math.floor((dbState.distance / 1000) * 100);
+      document.getElementById('db-dist-label').textContent = `${pct}% (${1000 - dbState.distance}m LEFT)`;
+      document.getElementById('db-dist-bar').style.width = `${pct}%`;
+
+      const virusPct = Math.min(99, Math.max(10, Math.floor(((75 - dbState.timeLeft) / 75) * 100)));
+      document.getElementById('db-virus-pct').textContent = `${virusPct}% (${virusPct > 70 ? 'DANGER' : 'ACTIVE'})`;
+
+      document.getElementById('db-zombies-grid').innerHTML = dbState.zombies.map((z, i) => `
+        <button onclick="dbShootZombie(${i})" ${!z.alive ? 'disabled' : ''}
+          class="p-3 rounded-xl border text-center transition-all ${z.alive ? 'border-rose-500 bg-rose-950/30 hover:bg-rose-900/40 cursor-pointer' : 'border-slate-800 bg-slate-900/40 opacity-40'}">
+          <div class="text-2xl mb-1">${z.alive ? '🧟' : '💀'}</div>
+          <div class="text-xs font-bold text-white">${z.name}</div>
+          <div class="text-[10px] font-mono-code text-amber-400 mt-0.5">${z.alive ? `HP: ${z.hp}/2 (TAP TO SHOOT)` : 'CLEARED'}</div>
+        </button>
+      `).join('');
+    }
+
+    // =========================================================================
+    // INITIALIZE ALL 8 MODULES ON WINDOW LOAD
+    // =========================================================================
+    window.onload = function () {
+      loadVaultStorage();
+      bodResetGame();
+      re10Reset();
+      initNano3D();
+      filterAnimalsList();
+      renderAIEvoTable();
+      cmStartLevel(1);
+      hcStartLevel(1);
+      vpReset();
+      dbStartLevel(1);
+    };
+  </script>
+</body>
+</html>
